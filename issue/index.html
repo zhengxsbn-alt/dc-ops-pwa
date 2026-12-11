@@ -325,8 +325,9 @@ textarea{min-height:104px;resize:vertical;line-height:1.6}
         <button class="btn" id="btnPhotos" style="flex:1 1 46%;height:42px;font-size:13.5px">🖼️ 导出照片包</button>
         <button class="btn" id="btnBackup" style="flex:1 1 46%;height:42px;font-size:13.5px">💾 备份 JSON</button>
         <button class="btn" id="btnRestore" style="flex:1 1 46%;height:42px;font-size:13.5px">📥 恢复备份</button>
+        <button class="btn danger" id="btnClearAll" style="flex:1 1 100%;height:42px;font-size:13.5px;border-radius:13px">🧹 清空全部记录</button>
       </div>
-      <div class="hint" style="margin-top:9px">Excel 格式对齐「综合测试问题汇总表」，含序号、登记日期、问题分类、所属系统、所在位置、设备名称、设备编号、问题描述、问题照片（嵌入）、责任方、风险等级、完成情况等列。</div>
+      <div class="hint" style="margin-top:9px">「清空全部记录」会同时删除照片，且不可恢复，清空前建议先备份 JSON。Excel 格式对齐「综合测试问题汇总表」，含序号、登记日期、问题分类、所属系统、所在位置、设备名称、设备编号、问题描述、问题照片（嵌入）、责任方、风险等级、完成情况等列。</div>
     </div>
   </div>
 </section>
@@ -1244,6 +1245,18 @@ $('btnBackup').onclick=function(){
   toast('备份已导出');
 };
 $('btnRestore').onclick=function(){ $('fileRestore').click() };
+$('btnClearAll').onclick=async function(){
+  var n=S.records.length;
+  if(!n){ toast('现在没有记录'); return }
+  if(!confirm('将清空全部 '+n+' 条问题记录和照片，删除后无法恢复。\n确定继续？')) return;
+  if(!confirm('最后确认一次：真的要清空 '+n+' 条记录吗？\n（建议先「备份 JSON」）')) return;
+  await dbClear();
+  S.records=[];
+  try{ localStorage.removeItem('xf_quota') }catch(e){}
+  updateVoiceHint();
+  renderList(); renderStats();
+  toast('已清空 '+n+' 条记录');
+};
 $('fileRestore').addEventListener('change',function(e){
   var f=e.target.files[0]; e.target.value='';
   if(!f) return;
