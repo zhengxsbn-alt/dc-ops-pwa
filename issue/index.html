@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>问题随手拍 · 验证测试</title>
+<meta name="theme-color" content="#0B1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="问题随手拍">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+:root{
+  --bg:#0B1220; --bg2:#0F1A2E; --card:rgba(255,255,255,.055); --card2:rgba(255,255,255,.09);
+  --line:rgba(255,255,255,.10); --txt:#E6EDF7; --sub:#8FA3BF; --dim:#66788F;
+  --acc:#3DDC97; --blue:#4C8DFF; --amber:#F5A524; --red:#F2555A; --purple:#A98BFF;
+  --r:16px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#060A12}
+html,body{min-height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+  background:radial-gradient(120% 70% at 50% 0%,#16233D 0%,#0B1220 55%,#060A12 100%) fixed;
+  color:var(--txt); font-size:14px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:calc(84px + env(safe-area-inset-bottom));
+}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px}
+
+/* ===== 顶部 ===== */
+.app-hd{
+  position:sticky;top:0;z-index:30;
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  background:rgba(11,18,32,.82);border-bottom:1px solid var(--line);
+  padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
+}
+.hd-in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.hd-tt{flex:1;min-width:0}
+.hd-tt h1{font-size:16px;font-weight:700;letter-spacing:.01em;display:flex;align-items:center;gap:7px}
+.hd-tt p{font-size:11px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pulse-dot{width:6px;height:6px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc);flex:none}
+.hd-btn{
+  flex:none;border:1px solid var(--line);background:var(--card);color:var(--txt);
+  height:34px;padding:0 12px;border-radius:10px;font-size:12.5px;display:flex;align-items:center;gap:5px;
+  cursor:pointer;
+}
+.hd-btn:active{background:var(--card2)}
+.hd-btn.pri{background:linear-gradient(135deg,#2E7BFF,#1B57D6);border-color:transparent;color:#fff;font-weight:600}
+
+/* ===== 视图 ===== */
+.view{display:none;padding-top:14px}
+.view.on{display:block}
+#view-edit{padding-bottom:96px}
+
+/* ===== 搜索/筛选 ===== */
+.srch{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.srch input{
+  flex:1;min-width:0;height:40px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--txt);padding:0 12px;font-size:13px;outline:none;
+}
+.srch input::placeholder{color:var(--dim)}
+.chiprow{display:flex;gap:7px;overflow-x:auto;padding-bottom:8px;margin:0 -14px;padding-left:14px;padding-right:14px}
+.chiprow::-webkit-scrollbar{display:none}
+.chip{
+  flex:none;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);
+  background:var(--card);color:var(--sub);font-size:12.5px;display:flex;align-items:center;cursor:pointer;
+  white-space:nowrap;
+}
+.chip.on{background:rgba(76,141,255,.18);border-color:rgba(76,141,255,.55);color:#BFD5FF;font-weight:600}
+.chip.on.g{background:rgba(61,220,151,.16);border-color:rgba(61,220,151,.5);color:#9CF0C8}
+
+/* ===== 记录卡 ===== */
+.list{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.rec{
+  display:flex;gap:11px;padding:11px;border-radius:var(--r);border:1px solid var(--line);
+  background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.025));
+  cursor:pointer;position:relative;overflow:hidden;
+}
+.rec:active{background:var(--card2)}
+.rec .thumb{
+  width:64px;height:64px;border-radius:11px;flex:none;overflow:hidden;background:rgba(255,255,255,.05);
+  display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--dim);
+}
+.rec .thumb img{width:100%;height:100%;object-fit:cover}
+.rec .bd{flex:1;min-width:0}
+.rec .no{
+  display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;
+  background:rgba(76,141,255,.18);color:#9CC2FF;font-size:10.5px;font-weight:700;margin-right:6px;vertical-align:1px;
+}
+.rec .desc{font-size:13.5px;font-weight:600;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rec .meta{margin-top:5px;font-size:11.5px;color:var(--sub);display:flex;flex-wrap:wrap;gap:5px 10px;align-items:center}
+.rec .tags{margin-top:6px;display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:10.5px;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.07);color:var(--sub)}
+.tag.b{background:rgba(76,141,255,.16);color:#9CC2FF}
+.tag.g{background:rgba(61,220,151,.14);color:#8FEBC2}
+.tag.a{background:rgba(245,165,36,.15);color:#F7C36F}
+.tag.r{background:rgba(242,85,90,.16);color:#FF9C9F}
+.tag.p{background:rgba(169,139,255,.16);color:#C9B8FF}
+
+.empty{text-align:center;color:var(--dim);padding:54px 20px;font-size:13px}
+.empty b{display:block;font-size:15px;color:var(--sub);margin-bottom:6px}
+
+/* ===== 统计 ===== */
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+.kpi{padding:13px 14px;border-radius:var(--r);border:1px solid var(--line);background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025))}
+.kpi .v{font-size:24px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:11.5px;color:var(--sub);margin-top:2px}
+.kpi.g .v{color:var(--acc)} .kpi.a .v{color:var(--amber)} .kpi.b .v{color:#7EA8FF}
+.panel{border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:13px 14px;margin-bottom:12px}
+.panel h3{font-size:13px;font-weight:700;margin-bottom:11px;display:flex;justify-content:space-between;align-items:center}
+.panel h3 i{font-style:normal;font-size:11px;color:var(--dim);font-weight:400}
+.bar{margin-bottom:9px}
+.bar .bl{display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px}
+.bar .bl span:first-child{color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%}
+.bar .bl span:last-child{color:var(--sub);font-variant-numeric:tabular-nums}
+.bar .bt{height:6px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+.bar .bf{height:100%;border-radius:99px;background:linear-gradient(90deg,#4C8DFF,#3DDC97);transition:width .5s ease}
+.bar.a .bf{background:linear-gradient(90deg,#F5A524,#F2555A)}
+.bar.p .bf{background:linear-gradient(90deg,#A98BFF,#4C8DFF)}
+
+/* ===== 表单 ===== */
+.field{margin-bottom:13px}
+.field>label{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--sub);margin-bottom:6px}
+.field>label em{font-style:normal;font-size:10.5px;color:var(--dim)}
+.inp,textarea,.sel{
+  width:100%;border-radius:12px;border:1px solid var(--line);background:var(--card);
+  color:var(--txt);font-size:14px;padding:11px 12px;outline:none;font-family:inherit;
+}
+textarea{min-height:104px;resize:vertical;line-height:1.6}
+.inp:focus,textarea:focus,.sel:focus{border-color:rgba(76,141,255,.6);background:rgba(76,141,255,.07)}
+.sel{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#66788F 50%),linear-gradient(135deg,#66788F 50%,transparent 50%);background-position:calc(100% - 17px) 18px,calc(100% - 12px) 18px;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2 .field{margin-bottom:0}
+
+.voice-wrap{position:relative}
+.voice-btn{
+  position:absolute;right:8px;bottom:8px;height:34px;padding:0 12px;border-radius:10px;border:1px solid rgba(76,141,255,.5);
+  background:rgba(76,141,255,.18);color:#BFD5FF;font-size:12.5px;display:flex;align-items:center;gap:5px;cursor:pointer;font-family:inherit;
+}
+.voice-btn.rec{background:rgba(242,85,90,.22);border-color:rgba(242,85,90,.6);color:#FFB3B5;animation:vp 1.2s infinite}
+@keyframes vp{0%,100%{box-shadow:0 0 0 0 rgba(242,85,90,.35)}50%{box-shadow:0 0 0 7px rgba(242,85,90,0)}}
+
+/* 拍照 */
+.shots{display:flex;gap:9px;flex-wrap:wrap}
+.shot{width:82px;height:82px;border-radius:12px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.shot img{width:100%;height:100%;object-fit:cover}
+.shot .del{
+  position:absolute;top:2px;right:2px;width:19px;height:19px;border-radius:50%;background:rgba(0,0,0,.65);
+  color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer
+}
+.shot-add{
+  width:82px;height:82px;border-radius:12px;border:1px dashed rgba(255,255,255,.22);
+  background:rgba(255,255,255,.03);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;color:var(--sub);font-size:10.5px;cursor:pointer;flex:none
+}
+.shot-add span:first-child{font-size:20px}
+
+/* 底部 tabbar */
+.tabbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;
+  background:rgba(11,18,32,.94);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-top:1px solid var(--line);
+  padding:7px 0 calc(7px + env(safe-area-inset-bottom));
+  display:flex;justify-content:center;
+}
+.tabbar .in{display:flex;width:100%;max-width:420px;justify-content:space-around}
+.tab{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--dim);
+  font-size:10.5px;cursor:pointer;padding:3px 0;border:none;background:none;font-family:inherit;
+}
+.tab .ic{font-size:18px;line-height:1.1;filter:grayscale(1) opacity(.6)}
+.tab.on{color:var(--acc)}
+.tab.on .ic{filter:none}
+
+/* 保存条 */
+.savebar{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+  background:rgba(11,18,32,.95);backdrop-filter:blur(18px);border-top:1px solid var(--line);
+  display:none;
+}
+.savebar.on{display:block}
+.savebar .in{max-width:720px;margin:0 auto;display:flex;gap:9px}
+.btn{
+  height:46px;border-radius:13px;border:1px solid var(--line);background:var(--card);color:var(--txt);
+  font-size:14.5px;font-weight:600;flex:1;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px
+}
+.btn.pri{background:linear-gradient(135deg,#2E7BFF,#1B57D6);border-color:transparent;color:#fff;flex:2}
+.btn.danger{color:#FF9C9F;border-color:rgba(242,85,90,.35);background:rgba(242,85,90,.1);flex:0 0 auto;padding:0 16px}
+.btn:active{transform:scale(.985)}
+
+/* toast */
+.mask{position:fixed;inset:0;z-index:80;background:rgba(4,8,16,.72);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:20px}
+.mask.on{display:flex}
+.modal{width:100%;max-width:400px;background:#121C2E;border:1px solid var(--line);border-radius:18px;padding:18px}
+.modal h3{font-size:15px;margin-bottom:8px}
+.toast{
+  position:fixed;left:50%;bottom:110px;transform:translate(-50%,20px);z-index:90;
+  background:rgba(24,36,58,.96);border:1px solid var(--line);color:var(--txt);
+  padding:10px 16px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;
+  max-width:86vw;text-align:center;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+.sec-tt{font-size:12px;color:var(--sub);margin:16px 0 8px;display:flex;align-items:center;gap:7px}
+.sec-tt::after{content:"";flex:1;height:1px;background:var(--line)}
+.hint{font-size:11px;color:var(--dim);margin-top:5px;line-height:1.5}
+</style>
+</head>
+<body>
+
+<header class="app-hd">
+  <div class="hd-in">
+    <div class="hd-tt">
+      <h1><span class="pulse-dot"></span><span id="hdTitle">问题随手拍</span></h1>
+      <p id="hdSub">验证测试问题记录 · 离线可用</p>
+    </div>
+    <button class="hd-btn" id="btnExport">📊 导出</button>
+  </div>
+</header>
+
+<!-- ===== 视图：记录列表 ===== -->
+<section class="view on" id="view-list">
+  <div class="wrap">
+    <div class="srch">
+      <input id="kw" placeholder="搜索问题描述 / 位置 / 责任方">
+      <button class="hd-btn" id="btnQuickShot" style="height:40px;border-radius:12px">📷 拍照</button>
+    </div>
+    <div class="chiprow" id="sysFilter"></div>
+    <div class="chiprow" id="stFilter">
+      <div class="chip on g" data-st="">全部 <b id="cntAll">0</b></div>
+      <div class="chip" data-st="未整改">未整改</div>
+      <div class="chip" data-st="待验">待验</div>
+      <div class="chip" data-st="已整改">已整改</div>
+    </div>
+    <div class="list" id="list"></div>
+  </div>
+</section>
+
+<!-- ===== 视图：编辑 ===== -->
+<section class="view" id="view-edit">
+  <div class="wrap">
+    <div class="sec-tt">现场照片</div>
+    <div class="shots" id="shots"></div>
+    <div class="hint">支持多张；照片只存在本机，导出 Excel 时自动嵌入「问题照片」列。</div>
+
+    <div class="sec-tt">问题描述</div>
+    <div class="voice-wrap">
+      <textarea id="fDesc" placeholder="例：406配电室低压柜柜顶进线封堵不严"></textarea>
+      <button class="voice-btn" id="btnVoice">🎤 说话</button>
+    </div>
+    <div class="hint" id="voiceHint">点「说话」用讯飞听写；也可长按输入框用系统听写。<a href="javascript:openVoiceCfg()" style="color:#7EA8FF;text-decoration:none">语音密钥</a></div>
+
+    <div class="sec-tt">归类</div>
+    <div class="field">
+      <label>问题分类 <em>必填方向</em></label>
+      <div class="chiprow" id="catChips" style="margin:0;padding:0;flex-wrap:wrap;overflow:visible"></div>
+    </div>
+    <div class="field">
+      <label>所属系统</label>
+      <div class="chiprow" id="sysChips" style="margin:0;padding:0;flex-wrap:wrap;overflow:visible"></div>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label>所在位置</label>
+        <input class="inp" id="fLoc" list="dlLoc" placeholder="406配电室">
+      </div>
+      <div class="field">
+        <label>设备名称</label>
+        <input class="inp" id="fDev" list="dlDev" placeholder="低压柜">
+      </div>
+    </div>
+    <div class="field" style="margin-top:10px">
+      <label>设备编号</label>
+      <input class="inp" id="fDevNo" placeholder="4-4E-406-PDG-3.1A / 共性">
+    </div>
+
+    <div class="sec-tt">责任与状态</div>
+    <div class="field">
+      <label>责任方</label>
+      <input class="inp" id="fParty" list="dlParty" placeholder="城建二电气">
+    </div>
+    <div class="field">
+      <label>风险等级</label>
+      <div class="chiprow" id="riskChips" style="margin:0;padding:0;flex-wrap:wrap;overflow:visible"></div>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label>完成情况</label>
+        <select class="sel" id="fStatus">
+          <option>未整改</option><option>待验</option><option>已整改</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>计划完成</label>
+        <input class="inp" id="fPlan" type="date">
+      </div>
+    </div>
+    <div class="field" style="margin-top:10px">
+      <label>备注 <em>选填</em></label>
+      <input class="inp" id="fNote" placeholder="补充说明">
+    </div>
+    <div class="hint" id="editMeta"></div>
+  </div>
+</section>
+
+<!-- ===== 视图：统计 ===== -->
+<section class="view" id="view-stats">
+  <div class="wrap">
+    <div class="kpis">
+      <div class="kpi b"><div class="v" id="kTotal">0</div><div class="l">问题总数</div></div>
+      <div class="kpi a"><div class="v" id="kOpen">0</div><div class="l">未整改 / 待验</div></div>
+      <div class="kpi g"><div class="v" id="kDone">0</div><div class="l">已整改</div></div>
+      <div class="kpi"><div class="v" id="kRate">0%</div><div class="l">整改率</div></div>
+    </div>
+    <div class="panel"><h3>按所属系统 <i id="sysSub"></i></h3><div id="stSys"></div></div>
+    <div class="panel"><h3>按问题分类</h3><div id="stCat"></div></div>
+    <div class="panel"><h3>按责任方 <i>TOP 10</i></h3><div id="stParty"></div></div>
+    <div class="panel"><h3>按位置 <i>TOP 10</i></h3><div id="stLoc"></div></div>
+    <div class="panel"><h3>按风险等级</h3><div id="stRisk"></div></div>
+    <div class="panel"><h3>数据与导出</h3>
+      <div style="display:flex;gap:9px;flex-wrap:wrap">
+        <button class="btn" id="btnExport2" style="flex:1 1 46%;height:42px;font-size:13.5px">📊 导出 Excel</button>
+        <button class="btn" id="btnPhotos" style="flex:1 1 46%;height:42px;font-size:13.5px">🖼️ 导出照片包</button>
+        <button class="btn" id="btnBackup" style="flex:1 1 46%;height:42px;font-size:13.5px">💾 备份 JSON</button>
+        <button class="btn" id="btnRestore" style="flex:1 1 46%;height:42px;font-size:13.5px">📥 恢复备份</button>
+      </div>
+      <div class="hint" style="margin-top:9px">Excel 格式对齐「综合测试问题汇总表」，含序号、登记日期、问题分类、所属系统、所在位置、设备名称、设备编号、问题描述、问题照片（嵌入）、责任方、风险等级、完成情况等列。</div>
+    </div>
+  </div>
+</section>
+
+<!-- 底部操作条：编辑态 -->
+<div class="savebar" id="savebar">
+  <div class="in">
+    <button class="btn" id="btnCancel">返回</button>
+    <button class="btn pri" id="btnSave">保存问题</button>
+    <button class="btn danger" id="btnDel" style="display:none">删除</button>
+  </div>
+</div>
+
+<nav class="tabbar" id="tabbar">
+  <div class="in">
+    <button class="tab on" data-view="list"><span class="ic">📋</span><span>问题记录</span></button>
+    <button class="tab" data-view="stats"><span class="ic">📈</span><span>统计汇总</span></button>
+  </div>
+</nav>
+
+<datalist id="dlLoc"></datalist>
+<datalist id="dlDev"></datalist>
+<datalist id="dlParty"></datalist>
+
+<input type="file" id="fileCam" accept="image/*" capture="environment" multiple style="display:none">
+<input type="file" id="fileRestore" accept="application/json,.json" style="display:none">
+
+<div class="mask" id="voiceMask">
+  <div class="modal">
+    <h3>讯飞语音密钥</h3>
+    <p class="hint" style="margin-bottom:10px">已内置一套密钥，不填也能直接用；额度被别人用完后，可到 xfyun.cn 申请「语音听写（流式版）」替换。仅保存在本机。</p>
+    <input class="inp" id="xfAppId" placeholder="AppID" autocomplete="off" style="margin-bottom:8px">
+    <input class="inp" id="xfKey" placeholder="APIKey" autocomplete="off" style="margin-bottom:8px">
+    <input class="inp" id="xfSec" placeholder="APISecret" autocomplete="off" style="margin-bottom:12px">
+    <div style="display:flex;gap:9px">
+      <button class="btn" onclick="closeVoiceCfg()">取消</button>
+      <button class="btn pri" onclick="saveVoiceCfg()">保存</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   0. 常量
+   ============================================================ */
+var PROJECT = '中金天津武清4#数据中心（东区）';
+var TEST_ORG = '北京中科仙络智算科技股份有限公司';
+var ISSUE_CATS = ['施工-质量','施工-未完成','施工-成品保护','设备-设置','设备-质量','设备-选型','设计-遗漏','设计-选型'];
+var SYS_LIST = ['电气系统','暖通系统','消防系统','BA系统','动环（一体化）监控系统','安防系统'];
+var RISKS = ['严重','一般','轻微','建议项'];
+var PARTIES = ['城建二电气','城建二暖通','城建二土建','柴发','恒立明源','西门子中压柜','金盘变压器','明阳低压柜','维谛UPS','华为UPS','施耐德母线','双登电池','圣阳电池','中恒','英维克精密空调','申菱精密空调','麦融高科','BA','约克冷机','赛莱默水泵','传特板换','BAC冷塔','中电电力','维谛动环','安讯','光波机柜','府元消防','华开','英沣特','博雷','其他'];
+var LOCS = ['屋面','一层冷站','一层制冷机房','一层空调区','二层空调区','三层空调间','四层空调区','201机房','202机房','301机房','303机房','304机房','307配电室','403机房','406配电室','407配电室','109配电室','110配电室','204电池室','208电池间','电池间','配电室','空调间','走廊','公共区'];
+var DEVS = ['低压柜','列头柜','电池柜','精密空调','水冷空调','双盘管空调','恒湿机','UPS','配电箱','空调配电柜','柴发','冷却塔','水泵','板换','砂滤','加药','定压补水','管道','地漏','70℃防火阀','防火封堵','新风机','应急照明灯具','门禁','BA','联动逻辑','其他'];
+
+/* ============================================================
+   1. 工具
+   ============================================================ */
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function pad(n){return n<10?'0'+n:''+n}
+function todayStr(d){d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function nowStamp(){var d=new Date();return todayStr(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
+function uid(){return 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+var toastTimer=null;
+function toast(msg,ms){
+  var t=$('toast'); t.textContent=msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove('on')},ms||1900);
+}
+function download(blob,name){
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
+}
+
+/* ============================================================
+   2. 存储（IndexedDB，失败回落 localStorage）
+   ============================================================ */
+var DB_NAME='dc_issue_pwa', STORE='records', db=null;
+function openDB(){
+  return new Promise(function(res){
+    if(!window.indexedDB){ db=null; return res(null); }
+    var req=indexedDB.open(DB_NAME,1);
+    req.onupgradeneeded=function(e){
+      var d=e.target.result;
+      if(!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE,{keyPath:'id'});
+    };
+    req.onsuccess=function(e){db=e.target.result;res(db)};
+    req.onerror=function(){db=null;res(null)};
+  });
+}
+function dbAll(){
+  return new Promise(function(res){
+    if(!db){ try{res(JSON.parse(localStorage.getItem('dc_issues')||'[]'))}catch(e){res([])} return; }
+    var tx=db.transaction(STORE,'readonly'), rq=tx.objectStore(STORE).getAll();
+    rq.onsuccess=function(){res(rq.result||[])};
+    rq.onerror=function(){res([])};
+  });
+}
+function dbPut(rec){
+  return new Promise(function(res){
+    if(!db){ var a=JSON.parse(localStorage.getItem('dc_issues')||'[]');
+      var i=a.findIndex(function(x){return x.id===rec.id});
+      if(i>=0)a[i]=rec;else a.push(rec);
+      try{localStorage.setItem('dc_issues',JSON.stringify(a))}catch(e){}
+      return res(true);
+    }
+    var tx=db.transaction(STORE,'readwrite'), rq=tx.objectStore(STORE).put(rec);
+    rq.onsuccess=function(){res(true)}; rq.onerror=function(){res(false)};
+  });
+}
+function dbDel(id){
+  return new Promise(function(res){
+    if(!db){ var a=JSON.parse(localStorage.getItem('dc_issues')||'[]').filter(function(x){return x.id!==id});
+      localStorage.setItem('dc_issues',JSON.stringify(a)); return res(true); }
+    var tx=db.transaction(STORE,'readwrite'), rq=tx.objectStore(STORE).delete(id);
+    rq.onsuccess=function(){res(true)}; rq.onerror=function(){res(false)};
+  });
+}
+function dbClear(){
+  return new Promise(function(res){
+    if(!db){ localStorage.removeItem('dc_issues'); return res(true); }
+    var tx=db.transaction(STORE,'readwrite'), rq=tx.objectStore(STORE).clear();
+    rq.onsuccess=function(){res(true)}; rq.onerror=function(){res(false)};
+  });
+}
+
+/* ============================================================
+   3. 状态与视图
+   ============================================================ */
+var S={ records:[], kw:'', sys:'', status:'', tab:'list', editing:null, photos:[] };
+
+function sorted(){ return S.records.slice().sort(function(a,b){return (a.seq||0)-(b.seq||0)}) }
+function nextSeq(){ var m=0; S.records.forEach(function(r){ if((r.seq||0)>m)m=r.seq||0 }); return m+1 }
+
+function showView(name){
+  S.tab=name;
+  ['list','edit','stats'].forEach(function(v){ $('view-'+v).classList.toggle('on',v===name) });
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('on',t.dataset.view===name) });
+  $('tabbar').style.display = name==='edit' ? 'none':'flex';
+  $('savebar').classList.toggle('on', name==='edit');
+  if(name==='stats') renderStats();
+  if(name==='list') renderList();
+  window.scrollTo(0,0);
+}
+
+/* --- 列表 --- */
+function renderList(){
+  var html='';
+  var rows=sorted().filter(function(r){
+    if(S.sys && r.sys!==S.sys) return false;
+    if(S.status && (r.status||'未整改')!==S.status) return false;
+    if(S.kw){
+      var k=S.kw.toLowerCase();
+      var hay=[r.desc,r.loc,r.party,r.dev,r.devNo,r.cat,r.sys,(r.note||'')].join(' ').toLowerCase();
+      if(hay.indexOf(k)<0) return false;
+    }
+    return true;
+  });
+  rows.forEach(function(r){ html+=recCard(r) });
+  $('list').innerHTML = html || '<div class="empty"><b>还没有记录</b>现场发现问题，点右下角「📷 拍照」开始</div>';
+  $('cntAll').textContent = S.records.length;
+  // 系统筛选条
+  var chips='<div class="chip'+(S.sys?'':' on')+'" data-sys="">全部系统</div>';
+  SYS_LIST.forEach(function(s){
+    var n=S.records.filter(function(r){return r.sys===s}).length;
+    if(!n) return;
+    chips+='<div class="chip'+(S.sys===s?' on':'')+'" data-sys="'+esc(s)+'">'+esc(short(s))+' '+n+'</div>';
+  });
+  $('sysFilter').innerHTML=chips;
+  $('sysFilter').querySelectorAll('.chip').forEach(function(c){
+    c.onclick=function(){ S.sys=c.dataset.sys; renderList() };
+  });
+}
+function short(s){
+  return s.replace('（一体化）','').replace('监控系统','').replace('系统','');
+}
+function recCard(r){
+  var ph=(r.photos&&r.photos[0])?'<img src="'+r.photos[0]+'" alt="">':'📷';
+  var st=r.status||'未整改';
+  var stCls= st==='已整改'?'g':(st==='待验'?'a':'r');
+  var riskCls= r.risk==='严重'?'r':(r.risk==='轻微'?'':'a');
+  var tags='';
+  if(r.cat) tags+='<span class="tag b">'+esc(r.cat)+'</span>';
+  if(r.risk) tags+='<span class="tag '+riskCls+'">'+esc(r.risk)+'</span>';
+  tags+='<span class="tag '+stCls+'">'+esc(st)+'</span>';
+  if(r.photos&&r.photos.length>1) tags+='<span class="tag">'+r.photos.length+'张图</span>';
+  return '<article class="rec" data-id="'+r.id+'">'+
+    '<div class="thumb">'+ph+'</div>'+
+    '<div class="bd">'+
+      '<div class="desc"><span class="no">#'+(r.seq||'')+'</span>'+esc(r.desc||'（未填写描述）')+'</div>'+
+      '<div class="meta">'+
+        (r.sys?'<span>'+esc(short(r.sys))+'</span>':'')+
+        (r.loc?'<span>· '+esc(r.loc)+'</span>':'')+
+        (r.party?'<span>· '+esc(r.party)+'</span>':'')+
+        '<span>· '+esc(r.date||'')+'</span>'+
+      '</div>'+
+      '<div class="tags">'+tags+'</div>'+
+    '</div>'+
+  '</article>';
+}
+
+/* ============================================================
+   4. 编辑
+   ============================================================ */
+function chipGroup(el,list,current,cls,onPick){
+  el.innerHTML=list.map(function(v){
+    return '<div class="chip'+(current===v?' '+(cls||'on'):'')+'" data-v="'+esc(v)+'">'+esc(v)+'</div>';
+  }).join('');
+  el.querySelectorAll('.chip').forEach(function(c){
+    c.onclick=function(){
+      var v=c.dataset.v;
+      var now=c.classList.contains('on')? '' : v;
+      el.querySelectorAll('.chip').forEach(function(x){x.classList.remove('on')});
+      if(now) c.classList.add('on');
+      onPick(now);
+    };
+  });
+}
+
+function openEditor(rec,focusCam){
+  S.editing = rec || {id:uid(),seq:nextSeq(),date:todayStr(),status:'未整改',photos:[],cat:'',sys:'',risk:'一般'};
+  S.photos = (S.editing.photos||[]).slice();
+  $('hdTitle').textContent = rec? ('编辑 #'+rec.seq) : '新增问题';
+  $('hdSub').textContent = rec? (rec.date||'') : (PROJECT+' · '+todayStr());
+  $('fDesc').value=S.editing.desc||'';
+  $('fLoc').value=S.editing.loc||'';
+  $('fDev').value=S.editing.dev||'';
+  $('fDevNo').value=S.editing.devNo||'';
+  $('fParty').value=S.editing.party||'';
+  $('fPlan').value=S.editing.plan||'';
+  $('fNote').value=S.editing.note||'';
+  $('fStatus').value=S.editing.status||'未整改';
+  chipGroup($('catChips'),ISSUE_CATS,S.editing.cat,'on',function(v){S.editing.cat=v});
+  chipGroup($('sysChips'),SYS_LIST,S.editing.sys,'on',function(v){S.editing.sys=v});
+  chipGroup($('riskChips'),RISKS,S.editing.risk,'on',function(v){S.editing.risk=v||'一般'});
+  renderShots();
+  updateVoiceHint();
+  $('btnDel').style.display = rec? 'flex':'none';
+  $('editMeta').textContent = '登记日期 '+(S.editing.date||todayStr())+'　序号 #'+S.editing.seq;
+  showView('edit');
+  if(focusCam) setTimeout(function(){ $('fileCam').click() },260);
+}
+
+function renderShots(){
+  var h=S.photos.map(function(p,i){
+    return '<div class="shot"><img src="'+p+'"><div class="del" data-i="'+i+'">✕</div></div>';
+  }).join('');
+  h+='<div class="shot-add" id="shotAdd"><span>📷</span><span>拍照</span></div>';
+  $('shots').innerHTML=h;
+  $('shotAdd').onclick=function(){ $('fileCam').click() };
+  $('shots').querySelectorAll('.del').forEach(function(b){
+    b.onclick=function(e){ e.stopPropagation(); S.photos.splice(+b.dataset.i,1); renderShots() };
+  });
+}
+
+/* 图片压缩 */
+function compress(file,maxSide){
+  maxSide=maxSide||1400;
+  return new Promise(function(res){
+    var fr=new FileReader();
+    fr.onload=function(){
+      var img=new Image();
+      img.onload=function(){
+        var w=img.width,h=img.height,m=Math.max(w,h);
+        if(m>maxSide){ var k=maxSide/m; w=Math.round(w*k); h=Math.round(h*k); }
+        var cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+        var ctx=cv.getContext('2d');
+        ctx.fillStyle='#fff'; ctx.fillRect(0,0,w,h);
+        ctx.drawImage(img,0,0,w,h);
+        var q=0.78, url=cv.toDataURL('image/jpeg',q);
+        // 太大的再压一轮
+        while(url.length>420000 && q>0.4){ q-=0.12; url=cv.toDataURL('image/jpeg',q) }
+        res(url);
+      };
+      img.onerror=function(){res(null)};
+      img.src=fr.result;
+    };
+    fr.onerror=function(){res(null)};
+    fr.readAsDataURL(file);
+  });
+}
+$('fileCam').addEventListener('change',async function(e){
+  var files=Array.prototype.slice.call(e.target.files||[]);
+  if(files.length){
+    toast('正在处理照片…',900);
+    for(var i=0;i<files.length;i++){
+      var u=await compress(files[i]);
+      if(u) S.photos.push(u);
+    }
+    renderShots();
+  }
+  e.target.value='';
+});
+
+async function saveRecord(){
+  var r=S.editing;
+  if(!r) return;
+  var desc=$('fDesc').value.trim();
+  if(!desc){ toast('先写一句问题描述'); $('fDesc').focus(); return; }
+  r.desc=desc;
+  r.loc=$('fLoc').value.trim();
+  r.dev=$('fDev').value.trim();
+  r.devNo=$('fDevNo').value.trim();
+  r.party=$('fParty').value.trim();
+  r.plan=$('fPlan').value;
+  r.note=$('fNote').value.trim();
+  r.status=$('fStatus').value;
+  r.photos=S.photos.slice();
+  r.date=r.date||todayStr();
+  r.updated=nowStamp();
+  if(!r.seq) r.seq=nextSeq();
+  var i=S.records.findIndex(function(x){return x.id===r.id});
+  if(i>=0) S.records[i]=r; else S.records.push(r);
+  await dbPut(r);
+  // 记忆常用位置/设备/责任方
+  DEVS.indexOf(r.dev)<0 && r.dev && DEVS.push(r.dev);
+  LOCS.indexOf(r.loc)<0 && r.loc && LOCS.push(r.loc);
+  refreshDatalist();
+  S.editing=null; S.photos=[];
+  $('hdTitle').textContent='问题随手拍'; $('hdSub').textContent='验证测试问题记录 · 离线可用';
+  toast('已保存 #'+r.seq);
+  showView('list');
+}
+$('btnSave').onclick=saveRecord;
+$('btnCancel').onclick=function(){ S.editing=null; S.photos=[]; showView('list') };
+$('btnDel').onclick=async function(){
+  if(!S.editing) return;
+  if(!confirm('删除这条问题记录？删除后无法恢复。')) return;
+  await dbDel(S.editing.id);
+  S.records=S.records.filter(function(x){return x.id!==S.editing.id});
+  S.editing=null; S.photos=[]; toast('已删除'); showView('list');
+};
+
+/* ============================================================
+   5. 语音输入：讯飞语音听写（前端直连 WebSocket）+ 浏览器语音回落
+   ============================================================ */
+var XF_DEFAULT_CFG=(function(){
+  try{return {
+    appId:atob('NzE2MjJhZGE='),
+    apiKey:atob('NDQzNTg5NDg1NDgxMzM4OTliMWUzY2QzZmZjNjJkZDA='),
+    apiSecret:atob('WmpVM01tRXhaR05oWWpka1ptUXdNRGN5TWpVME1EYzM=')
+  }}catch(e){return null}
+})();
+function xfCfg(){
+  var c=null;
+  try{c=JSON.parse(localStorage.getItem('xf_cfg')||'null')}catch(e){}
+  if(c&&c.appId&&c.apiKey&&c.apiSecret) return c;
+  return XF_DEFAULT_CFG;
+}
+function xfQuota(){
+  var d={date:todayStr(),used:0};
+  try{d=JSON.parse(localStorage.getItem('xf_quota')||'null')||d}catch(e){}
+  if(d.date!==todayStr()) d={date:todayStr(),used:0};
+  return d;
+}
+function xfIncQuota(){
+  var d=xfQuota(); d.used++;
+  try{localStorage.setItem('xf_quota',JSON.stringify(d))}catch(e){}
+  updateVoiceHint();
+}
+function updateVoiceHint(){
+  var left=500-xfQuota().used;
+  var cfg=xfCfg();
+  var el=$('voiceHint');
+  if(!el) return;
+  el.innerHTML = cfg ?
+    ('讯飞听写已接入（今日剩余 '+left+' 次）· 云端识别需要网络，说话停顿约 1 秒自动断句。') :
+    ('未配置讯飞密钥，将用浏览器语音。');
+}
+async function xfBuildUrl(cfg){
+  var host='iat-api.xfyun.cn', path='/v2/iat';
+  var date=new Date().toUTCString();
+  var origin='host: '+host+'\ndate: '+date+'\nGET '+path+' HTTP/1.1';
+  var enc=new TextEncoder();
+  var key=await crypto.subtle.importKey('raw',enc.encode(cfg.apiSecret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  var sigBuf=await crypto.subtle.sign('HMAC',key,enc.encode(origin));
+  var bytes=new Uint8Array(sigBuf), bin='';
+  for(var i=0;i<bytes.length;i++) bin+=String.fromCharCode(bytes[i]);
+  var authOrigin='api_key="'+cfg.apiKey+'", algorithm="hmac-sha256", headers="host date request-line", signature="'+btoa(bin)+'"';
+  return 'wss://'+host+path+'?authorization='+encodeURIComponent(btoa(authOrigin))+'&date='+encodeURIComponent(date)+'&host='+host;
+}
+function ab2b64(buf){
+  var bin='', bytes=new Uint8Array(buf);
+  for(var i=0;i<bytes.byteLength;i++) bin+=String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+var xfOn=false, xfWs=null, xfCtx=null, xfProc=null, xfStream=null;
+var xfCur='', xfFixed='', xfBefore='', xfAfter='', xfBuf=[], xfAppId='';
+
+function setVoiceBtn(state){
+  var b=$('btnVoice'); if(!b) return;
+  if(state==='rec'){ b.classList.add('rec'); b.textContent='⏹ 结束' }
+  else if(state==='wait'){ b.classList.remove('rec'); b.textContent='… 连接中' }
+  else { b.classList.remove('rec'); b.textContent='🎤 说话' }
+}
+
+async function startXfVoice(){
+  var cfg=xfCfg();
+  if(!cfg){ return false }
+  var ta=$('fDesc');
+  var pos=ta.selectionStart||ta.value.length;
+  xfBefore=ta.value.substring(0,pos);
+  xfAfter=ta.value.substring(ta.selectionEnd||pos);
+  xfFixed=''; xfCur=''; xfBuf=[];
+  xfAppId=cfg.appId;
+  setVoiceBtn('wait');
+  try{
+    xfStream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,sampleRate:16000,echoCancellation:true,noiseSuppression:true}});
+  }catch(e){ setVoiceBtn('idle'); toast('没有麦克风权限'); return true }
+  xfCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(xfCtx.state==='suspended') await xfCtx.resume();
+  var src=xfCtx.createMediaStreamSource(xfStream);
+  xfProc=xfCtx.createScriptProcessor(4096,1,1);
+  src.connect(xfProc); xfProc.connect(xfCtx.destination);
+  var url;
+  try{ url=await xfBuildUrl(cfg) }catch(e){ stopXfVoice(true); toast('讯飞鉴权失败'); return true }
+  try{ xfWs=new WebSocket(url) }catch(e){ stopXfVoice(true); toast('语音连接失败'); return true }
+  xfWs.onopen=function(){
+    xfOn=true; setVoiceBtn('rec');
+    xfWs.send(JSON.stringify({common:{app_id:xfAppId},business:{language:'zh_cn',domain:'iat',accent:'mandarin',vad_eos:8000,dwa:'wpgs'},data:{status:0,format:'audio/L16;rate=16000',encoding:'raw'}}));
+  };
+  xfWs.onmessage=function(e){
+    var r; try{ r=JSON.parse(e.data) }catch(err){ return }
+    if(r.code!==0){ toast('语音识别错误：'+(r.message||r.code)); stopXfVoice(true); return }
+    var d=r.data&&r.data.result;
+    if(d&&d.ws){
+      var txt='';
+      d.ws.forEach(function(w){ w.cw.forEach(function(c){ txt+=c.w }) });
+      if(d.pgs==='apd'){ xfFixed+=xfCur; xfCur=txt }
+      else { xfCur=txt }
+      var ta=$('fDesc');
+      ta.value=xfBefore+xfFixed+xfCur+xfAfter;
+    }
+    if(r.data&&r.data.status===2) stopXfVoice(false);
+  };
+  xfWs.onerror=function(){ toast('语音连接中断'); stopXfVoice(true) };
+  xfProc.onaudioprocess=function(e){
+    if(!xfWs||xfWs.readyState!==1) return;
+    var pcm=e.inputBuffer.getChannelData(0);
+    var sr=xfCtx.sampleRate||44100, ratio=sr/16000;
+    if(ratio<=0) ratio=1;
+    var outLen=Math.max(1,Math.floor(pcm.length/ratio));
+    for(var i=0;i<outLen;i++){
+      var st=Math.floor(i*ratio), en=Math.min(pcm.length,Math.floor((i+1)*ratio));
+      var cnt=en-st; if(cnt<1){ cnt=1; en=st+1 }
+      var sum=0;
+      for(var j=st;j<en;j++) sum+=pcm[j];
+      var v=Math.max(-1,Math.min(1,sum/cnt));
+      xfBuf.push(v<0? v*0x8000 : v*0x7FFF);
+    }
+    while(xfBuf.length>=640){
+      var chunk=xfBuf.splice(0,640);
+      var int16=new Int16Array(chunk);
+      xfWs.send(JSON.stringify({data:{status:1,format:'audio/L16;rate=16000',encoding:'raw',audio:ab2b64(int16.buffer)}}));
+    }
+  };
+  return true;
+}
+
+function stopXfVoice(silent){
+  if(xfWs&&xfWs.readyState===1){
+    try{ xfWs.send(JSON.stringify({data:{status:2,format:'audio/L16;rate=16000',encoding:'raw',audio:''}})) }catch(e){}
+  }
+  if(xfProc){ try{xfProc.disconnect()}catch(e){} }
+  if(xfCtx){ try{xfCtx.close()}catch(e){} }
+  if(xfStream){ xfStream.getTracks().forEach(function(t){ t.stop() }) }
+  xfWs=null; xfProc=null; xfCtx=null; xfStream=null;
+  if(xfOn){ xfIncQuota() }
+  xfOn=false; setVoiceBtn('idle');
+  if(!silent) toast('已转写');
+}
+
+/* 浏览器语音（讯飞不可用时兜底） */
+var recog=null, brOn=false;
+function startBrowserVoice(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast('此浏览器不支持语音，请长按输入框用键盘听写'); return }
+  var ta=$('fDesc');
+  var before=ta.value, pos=ta.selectionStart||ta.value.length;
+  var head=before.substring(0,pos), tail=before.substring(pos);
+  try{
+    recog=new SR(); recog.lang='zh-CN'; recog.continuous=true; recog.interimResults=true;
+    recog.onstart=function(){ brOn=true; setVoiceBtn('rec') };
+    recog.onresult=function(e){
+      var fin='', itm='';
+      for(var i=e.resultIndex;i<e.results.length;i++){
+        var t=e.results[i][0].transcript;
+        if(e.results[i].isFinal) fin+=t; else itm+=t;
+      }
+      if(fin) head=(head? head.replace(/[，。\s]*$/,'')+'，':'')+fin.replace(/[。\s]+$/,'');
+      ta.value=head+itm+tail;
+    };
+    recog.onerror=function(ev){ if(ev.error==='no-speech') toast('没听清，再说一次') };
+    recog.onend=function(){ brOn=false; setVoiceBtn('idle'); ta.value=head+tail };
+    recog.start();
+  }catch(e){ toast('语音启动失败') }
+}
+
+$('btnVoice').onclick=async function(){
+  if(xfOn){ stopXfVoice(false); return }
+  if(brOn){ recog&&recog.stop(); return }
+  var started=await startXfVoice();
+  if(!started) startBrowserVoice();
+};
+
+/* 语音密钥设置 */
+function openVoiceCfg(){
+  var c=xfCfg()||{};
+  $('xfAppId').value=c.appId||'';
+  $('xfKey').value=c.apiKey||'';
+  $('xfSec').value=c.apiSecret||'';
+  $('voiceMask').classList.add('on');
+}
+function closeVoiceCfg(){ $('voiceMask').classList.remove('on') }
+function saveVoiceCfg(){
+  var a=$('xfAppId').value.trim(), k=$('xfKey').value.trim(), sc=$('xfSec').value.trim();
+  if(!a||!k||!sc){ toast('三项都要填'); return }
+  localStorage.setItem('xf_cfg',JSON.stringify({appId:a,apiKey:k,apiSecret:sc}));
+  localStorage.removeItem('xf_quota');
+  closeVoiceCfg(); updateVoiceHint(); toast('已保存到本机');
+}
+
+/* ============================================================
+   6. 统计
+   ============================================================ */
+function countBy(list,key){
+  var m={}, arr=[];
+  list.forEach(function(r){ var k=r[key]||'未填写'; m[k]=(m[k]||0)+1 });
+  for(var k in m) arr.push({k:k,n:m[k]});
+  arr.sort(function(a,b){return b.n-a.n});
+  return arr;
+}
+function bars(rows,total,cls){
+  if(!rows.length) return '<div class="hint">暂无数据</div>';
+  var max=rows[0].n||1;
+  return rows.map(function(r){
+    var pct=total? Math.round(r.n/total*100):0;
+    return '<div class="bar '+(cls||'')+'"><div class="bl"><span>'+esc(r.k)+'</span><span>'+r.n+' · '+pct+'%</span></div>'+
+      '<div class="bt"><div class="bf" style="width:'+Math.max(4,(r.n/max*100))+'%"></div></div></div>';
+  }).join('');
+}
+function renderStats(){
+  var all=S.records, n=all.length;
+  var done=all.filter(function(r){return r.status==='已整改'}).length;
+  $('kTotal').textContent=n;
+  $('kOpen').textContent=n-done;
+  $('kDone').textContent=done;
+  $('kRate').textContent=(n?Math.round(done/n*100):0)+'%';
+  $('stSys').innerHTML=bars(countBy(all,'sys'),n);
+  $('sysSub').textContent = countBy(all,'sys').length+' 类';
+  $('stCat').innerHTML=bars(countBy(all,'cat'),n,'p');
+  $('stParty').innerHTML=bars(countBy(all,'party').slice(0,10),n,'a');
+  $('stLoc').innerHTML=bars(countBy(all,'loc').slice(0,10),n);
+  $('stRisk').innerHTML=bars(countBy(all,'risk'),n,'a');
+}
+
+/* ============================================================
+   7. 纯前端 xlsx 生成（zip store + OOXML，无外部依赖）
+   ============================================================ */
+/*XLSX-BEGIN*/
+var CRC_TABLE=(function(){var t=new Uint32Array(256);for(var i=0;i<256;i++){var c=i;for(var k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[i]=c>>>0}return t})();
+function crc32(u8){
+  var c=0xFFFFFFFF;
+  for(var i=0;i<u8.length;i++) c=CRC_TABLE[(c^u8[i])&0xFF]^(c>>>8);
+  return (c^0xFFFFFFFF)>>>0;
+}
+function zipStore(files){
+  var enc=new TextEncoder(), parts=[], central=[], offset=0;
+  function u16(n){return [n&0xFF,(n>>8)&0xFF]}
+  function u32(n){return [n&0xFF,(n>>8)&0xFF,(n>>16)&0xFF,(n>>24)&0xFF]}
+  files.forEach(function(f){
+    var nameBytes=enc.encode(f.name);
+    var data=f.data; if(typeof data==='string') data=enc.encode(data);
+    var crc=crc32(data);
+    var lh=[].concat([0x50,0x4B,0x03,0x04],u16(20),u16(0x0800),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(nameBytes.length),u16(0));
+    parts.push(new Uint8Array(lh),nameBytes,data);
+    var ch=[].concat([0x50,0x4B,0x01,0x02],u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(nameBytes.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset));
+    central.push(new Uint8Array(ch),nameBytes);
+    offset += lh.length+nameBytes.length+data.length;
+  });
+  var cdSize=0; central.forEach(function(p){cdSize+=p.length});
+  var eocd=new Uint8Array([].concat([0x50,0x4B,0x05,0x06],u16(0),u16(0),u16(files.length),u16(files.length),u32(cdSize),u32(offset),u16(0)));
+  var all=parts.concat(central,[eocd]);
+  var total=0; all.forEach(function(p){total+=p.length});
+  var out=new Uint8Array(total), pos=0;
+  all.forEach(function(p){out.set(p,pos);pos+=p.length});
+  return out;
+}
+function xEsc(s){
+  return String(s==null?'':s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'');
+}
+function b64ToU8(b64){
+  var clean=b64.replace(/^data:[^,]*,/,'');
+  var bin=atob(clean), n=bin.length, u=new Uint8Array(n);
+  for(var i=0;i<n;i++) u[i]=bin.charCodeAt(i);
+  return u;
+}
+function colName(i){ // 0 -> A
+  var s='';i++;
+  while(i>0){ var m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26) }
+  return s;
+}
+function cStr(ref,st,val){
+  if(val==null||val==='') return '<c r="'+ref+'" s="'+st+'"/>';
+  return '<c r="'+ref+'" s="'+st+'" t="inlineStr"><is><t xml:space="preserve">'+xEsc(val)+'</t></is></c>';
+}
+function cNum(ref,st,val){ return '<c r="'+ref+'" s="'+st+'"><v>'+val+'</v></c>' }
+
+var XLSX_STYLES=
+'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+'<fonts count="4">'+
+'<font><sz val="11"/><color theme="1"/><name val="微软雅黑"/><charset val="134"/></font>'+
+'<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="微软雅黑"/><charset val="134"/></font>'+
+'<font><b/><sz val="15"/><color rgb="FF1F3864"/><name val="微软雅黑"/><charset val="134"/></font>'+
+'<font><sz val="10"/><color rgb="FF6B7A90"/><name val="微软雅黑"/><charset val="134"/></font>'+
+'</fonts>'+
+'<fills count="3">'+
+'<fill><patternFill patternType="none"/></fill>'+
+'<fill><patternFill patternType="gray125"/></fill>'+
+'<fill><patternFill patternType="solid"><fgColor rgb="FF1F3864"/><bgColor indexed="64"/></patternFill></fill>'+
+'</fills>'+
+'<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'+
+'<border><left style="thin"><color rgb="FFBFCCE0"/></left><right style="thin"><color rgb="FFBFCCE0"/></right><top style="thin"><color rgb="FFBFCCE0"/></top><bottom style="thin"><color rgb="FFBFCCE0"/></bottom><diagonal/></border></borders>'+
+'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+'<cellXfs count="6">'+
+'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'+
+'<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+
+'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>'+
+'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+
+'<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
+'<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'+
+'</cellXfs>'+
+'<cellStyles count="1"><cellStyle name="常规" xfId="0" builtinId="0"/></cellStyles>'+
+'</styleSheet>';
+
+var XLSX_COLS=[
+  {h:'序号',w:6,k:'seq',t:'n'},
+  {h:'登记日期',w:12,k:'date',t:'c'},
+  {h:'问题分类',w:14,k:'cat',t:'l'},
+  {h:'所属系统',w:16,k:'sys',t:'l'},
+  {h:'所在位置',w:14,k:'loc',t:'l'},
+  {h:'设备名称',w:14,k:'dev',t:'l'},
+  {h:'设备编号',w:22,k:'devNo',t:'l'},
+  {h:'问题描述',w:42,k:'desc',t:'l'},
+  {h:'问题照片',w:22,k:'photos',t:'l'},
+  {h:'责任方',w:15,k:'party',t:'l'},
+  {h:'风险等级',w:10,k:'risk',t:'c'},
+  {h:'完成情况',w:10,k:'status',t:'c'},
+  {h:'计划完成时间',w:13,k:'plan',t:'c'},
+  {h:'实际完成时间',w:13,k:'done',t:'c'},
+  {h:'销项时间',w:13,k:'close',t:'c'},
+  {h:'整改措施',w:30,k:'measure',t:'l'},
+  {h:'整改后照片',w:16,k:'afterPhotos',t:'l'},
+  {h:'整改完成所需天数',w:12,k:'days',t:'c'},
+  {h:'备注',w:20,k:'note',t:'l'}
+];
+
+/**
+ * rows: 记录数组
+ * opt: {title, org, images:[{b64,w,h}] 由函数内部收集}
+ */
+function buildProblemWorkbook(recs,opt){
+  opt=opt||{};
+  var title=(opt.title||'综合测试问题汇总表');
+  var sub=(opt.org||'')+'　　问题数量：'+recs.length+' 条'+(opt.date?'　　导出时间：'+opt.date:'');
+  var ncol=XLSX_COLS.length;
+  var lastCol=colName(ncol-1);
+  var rowsXml=[], drawings=[], media=[];
+
+  // 行高
+  var rowHeights={1:30,2:20,3:34};
+
+  // 标题
+  rowsXml.push('<row r="1" ht="30" customHeight="1"><c r="A1" s="4" t="inlineStr"><is><t>'+xEsc(title)+'</t></is></c></row>');
+  rowsXml.push('<row r="2" ht="20" customHeight="1"><c r="A2" s="5" t="inlineStr"><is><t>'+xEsc(sub)+'</t></is></c></row>');
+
+  // 表头
+  var hd='<row r="3" ht="34" customHeight="1">';
+  XLSX_COLS.forEach(function(c,i){ hd+=cStr(colName(i)+'3',1,c.h) });
+  hd+='</row>'; rowsXml.push(hd);
+
+  var imgId=0;
+  recs.forEach(function(r,idx){
+    var rn=idx+4;
+    var ph=(r.photos&&r.photos.length)? r.photos.slice(0,2):[];
+    rowHeights[rn]= ph.length? 72:26;
+    var line='<row r="'+rn+'" ht="'+rowHeights[rn]+'" customHeight="1">';
+    XLSX_COLS.forEach(function(c,i){
+      var ref=colName(i)+rn, v=r[c.k];
+      if(c.k==='seq'){ line+=cNum(ref,3,(r.seq||idx+1)); return }
+      if(c.k==='photos'||c.k==='afterPhotos'){ line+='<c r="'+ref+'" s="3"/>'; return }
+      if(c.k==='days'){
+        if(!v && r.date && r.close){
+          var d1=new Date(r.date), d2=new Date(r.close);
+          v=Math.max(0,Math.round((d2-d1)/86400000));
+        }
+        line+=cNum(ref,3,Number(v)||0); return;
+      }
+      line+=cStr(ref,c.t==='c'?3:2,v);
+    });
+    line+='</row>'; rowsXml.push(line);
+
+    // 照片：col index 8（问题照片）
+    ph.forEach(function(dataUrl,pi){
+      imgId++;
+      var m=/^data:image\/(jpeg|jpg|png)/i.exec(dataUrl)||[];
+      var ext=(m[1]||'jpeg').toLowerCase(); if(ext==='jpg') ext='jpeg';
+      var name='image'+imgId+'.'+(ext==='png'?'png':'jpeg');
+      media.push({name:name,data:dataUrl});
+      // 尺寸：宽高比按 4:3 兜底，统一 68x60 px 内适配
+      var boxW=68, boxH=60;
+      var cx=boxW*9525, cy=boxH*9525;
+      var anchorRow=rn-1, anchorCol=8;
+      var offX=(pi*(boxW+6)+4)*9525, offY=4*9525;
+      drawings.push(
+        '<xdr:oneCellAnchor>'+
+        '<xdr:from><xdr:col>'+anchorCol+'</xdr:col><xdr:colOff>'+offX+'</xdr:colOff><xdr:row>'+anchorRow+'</xdr:row><xdr:rowOff>'+offY+'</xdr:rowOff></xdr:from>'+
+        '<xdr:ext cx="'+cx+'" cy="'+cy+'"/>'+
+        '<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="'+(imgId+1)+'" name="图片 '+imgId+'"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>'+
+        '<xdr:blipFill><a:blip r:embed="rId'+imgId+'"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>'+
+        '<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr>'+
+        '</xdr:pic><xdr:clientData/></xdr:oneCellAnchor>'
+      );
+    });
+  });
+
+  var sheet1=
+  '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+  '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
+  '<dimension ref="A1:'+lastCol+(recs.length+3)+'"/>'+
+  '<sheetViews><sheetView tabSelected="1" workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+
+  '<sheetFormatPr defaultRowHeight="18"/>'+
+  '<cols>'+XLSX_COLS.map(function(c,i){return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+c.w+'" customWidth="1"/>'}).join('')+'</cols>'+
+  '<sheetData>'+rowsXml.join('')+'</sheetData>'+
+  '<mergeCells count="2"><mergeCell ref="A1:'+lastCol+'1"/><mergeCell ref="A2:'+lastCol+'2"/></mergeCells>'+
+  (drawings.length? '<drawing r:id="rId1"/>':'')+
+  '</worksheet>';
+
+  var sheet1Rels= drawings.length ? ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>'+
+    '</Relationships>') : null;
+
+  return {
+    sheet1:sheet1, sheet1Rels:sheet1Rels, drawings:drawings, media:media,
+    title:title, sub:sub, count:recs.length, lastCol:lastCol
+  };
+}
+
+function buildStatsSheet(recs){
+  function cnt(key){
+    var m={},a=[];
+    recs.forEach(function(r){var k=r[key]||'未填写';m[k]=(m[k]||0)+1});
+    for(var k in m)a.push([k,m[k]]);
+    a.sort(function(x,y){return y[1]-x[1]});
+    return a;
+  }
+  var rows=[], rn=0;
+  function push(cells){ rn++; var line='<row r="'+rn+'" ht="22" customHeight="1">';
+    cells.forEach(function(c,i){ line+= typeof c==='number'? cNum(colName(i)+rn,c===0?3:2,c) : cStr(colName(i)+rn,2,c) });
+    return line+'</row>';
+  }
+  rows.push('<row r="1" ht="28" customHeight="1"><c r="A1" s="4" t="inlineStr"><is><t>问题统计汇总</t></is></c></row>'); rn=1;
+  rn=2; rows.push('<row r="2"><c r="A2" s="0" t="inlineStr"><is><t xml:space="preserve">总计 '+recs.length+' 条</t></is></c></row>');
+  function section(titleStr,data){
+    rn++; var h='<row r="'+rn+'" ht="24" customHeight="1">'+cStr('A'+rn,1,titleStr)+cStr('B'+rn,1,'数量')+cStr('C'+rn,1,'占比')+'</row>';
+    rows.push(h);
+    var total=recs.length||1;
+    data.forEach(function(d){
+      rn++;
+      rows.push('<row r="'+rn+'"><c r="A'+rn+'" s="2" t="inlineStr"><is><t>'+xEsc(d[0])+'</t></is></c>'+
+        '<c r="B'+rn+'" s="3"><v>'+d[1]+'</v></c>'+
+        '<c r="C'+rn+'" s="3" t="inlineStr"><is><t>'+Math.round(d[1]/total*100)+'%</t></is></c></row>');
+    });
+  }
+  section('所属系统',cnt('sys'));
+  section('问题分类',cnt('cat'));
+  section('责任方',cnt('party'));
+  section('位置',cnt('loc'));
+  section('风险等级',cnt('risk'));
+  section('完成情况',cnt('status'));
+
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+  '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+  '<sheetViews><sheetView workbookViewId="0"/></sheetViews>'+
+  '<sheetFormatPr defaultRowHeight="18"/>'+
+  '<cols><col min="1" max="1" width="28" customWidth="1"/><col min="2" max="2" width="10" customWidth="1"/><col min="3" max="3" width="10" customWidth="1"/></cols>'+
+  '<sheetData>'+rows.join('')+'</sheetData></worksheet>';
+}
+
+function makeXlsx(recs,opt){
+  var wb=buildProblemWorkbook(recs,opt);
+  var sheet2=buildStatsSheet(recs);
+  var files=[];
+  var hasImg=wb.drawings.length>0;
+
+  files.push({name:'[Content_Types].xml',data:
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
+    '<Default Extension="xml" ContentType="application/xml"/>'+
+    '<Default Extension="jpeg" ContentType="image/jpeg"/>'+
+    '<Default Extension="png" ContentType="image/png"/>'+
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+
+    '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'+
+    '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'+
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+
+    (hasImg?'<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>':'')+
+    '</Types>'});
+
+  files.push({name:'_rels/.rels',data:
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'+
+    '</Relationships>'});
+
+  files.push({name:'xl/workbook.xml',data:
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
+    '<sheets><sheet name="问题汇总表" sheetId="1" r:id="rId1"/><sheet name="问题统计" sheetId="2" r:id="rId2"/></sheets></workbook>'});
+
+  files.push({name:'xl/_rels/workbook.xml.rels',data:
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'+
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>'+
+    '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'+
+    '</Relationships>'});
+
+  files.push({name:'xl/styles.xml',data:XLSX_STYLES});
+  files.push({name:'xl/worksheets/sheet1.xml',data:wb.sheet1});
+  files.push({name:'xl/worksheets/sheet2.xml',data:sheet2});
+
+  if(hasImg){
+    files.push({name:'xl/worksheets/_rels/sheet1.xml.rels',data:wb.sheet1Rels});
+    var rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+    files.push({name:'xl/drawings/drawing1.xml',data:(function(){
+      var x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+        '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">';
+      x+=wb.drawings.join('');
+      x+='</xdr:wsDr>'; return x;
+    })()});
+    files.push({name:'xl/drawings/_rels/drawing1.xml.rels',data:(function(){
+      var x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+      wb.media.forEach(function(m,i){
+        x+='<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/'+m.name+'"/>';
+      });
+      return x+'</Relationships>';
+    })()});
+    wb.media.forEach(function(m){
+      files.push({name:'xl/media/'+m.name,data:b64ToU8(m.data)});
+    });
+  }
+  return zipStore(files);
+}
+
+/* 照片压缩包（纯 zip，按序号命名） */
+function makePhotoZip(recs){
+  var files=[],n=0;
+  recs.forEach(function(r){
+    (r.photos||[]).forEach(function(p,i){
+      n++;
+      var base=(r.seq||n)+'_'+(r.loc||'位置').replace(/[\\/:*?"<>|]/g,'')+'_'+(i+1);
+      var ext=/^data:image\/png/i.test(p)?'png':'jpg';
+      files.push({name:base+'.'+ext,data:b64ToU8(p)});
+    });
+  });
+  if(!files.length) return null;
+  return zipStore(files);
+}
+/*XLSX-END*/
+
+/* ============================================================
+   8. 导出入口
+   ============================================================ */
+function exportExcel(){
+  var recs=sorted();
+  if(!recs.length){ toast('还没有问题记录'); return }
+  if(recs.length>200) toast('照片较多，生成中请稍候…',6000);
+  try{
+    var bytes=makeXlsx(recs,{title:PROJECT.replace('（东区）','')+' 综合测试问题汇总表',org:'测试单位：'+TEST_ORG,date:nowStamp()});
+    var blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    download(blob,'综合测试问题汇总表_'+todayStr().replace(/-/g,'')+'.xlsx');
+    toast('已导出 '+recs.length+' 条问题');
+  }catch(e){
+    console.error(e); toast('生成失败：'+e.message,4000);
+  }
+}
+function exportPhotos(){
+  var b=makePhotoZip(sorted());
+  if(!b){ toast('没有照片可导出'); return }
+  download(new Blob([b],{type:'application/zip'}),'现场照片_'+todayStr().replace(/-/g,'')+'.zip');
+  toast('照片包已导出');
+}
+$('btnExport').onclick=function(){
+  // 编辑态下不导出
+  if(S.tab==='edit'){ toast('先保存或返回'); return }
+  exportExcel();
+};
+$('btnExport2').onclick=exportExcel;
+$('btnPhotos').onclick=exportPhotos;
+
+/* 备份 / 恢复 */
+$('btnBackup').onclick=function(){
+  var data={app:'dc-issue-pwa',version:1,exported:nowStamp(),records:sorted()};
+  download(new Blob([JSON.stringify(data)],{type:'application/json'}),'问题记录备份_'+todayStr().replace(/-/g,'')+'.json');
+  toast('备份已导出');
+};
+$('btnRestore').onclick=function(){ $('fileRestore').click() };
+$('fileRestore').addEventListener('change',function(e){
+  var f=e.target.files[0]; e.target.value='';
+  if(!f) return;
+  var fr=new FileReader();
+  fr.onload=async function(){
+    try{
+      var d=JSON.parse(fr.result);
+      var recs=d.records||d;
+      if(!Array.isArray(recs)) throw new Error('格式不正确');
+      var mode=confirm('点「确定」= 追加合并到现有记录；点「取消」= 清空后替换');
+      if(!mode) await dbClear();
+      for(var i=0;i<recs.length;i++){
+        var r=recs[i];
+        if(!r.id) r.id=uid();
+        await dbPut(r);
+      }
+      await loadAll();
+      toast('已恢复 '+recs.length+' 条');
+      renderList(); renderStats();
+    }catch(err){ toast('恢复失败：'+err.message) }
+  };
+  fr.readAsText(f);
+});
+
+/* ============================================================
+   9. 事件绑定 & 启动
+   ============================================================ */
+$('kw').addEventListener('input',function(){ S.kw=this.value.trim(); renderList() });
+$('stFilter').querySelectorAll('.chip').forEach(function(c){
+  c.onclick=function(){
+    S.status=c.dataset.st;
+    $('stFilter').querySelectorAll('.chip').forEach(function(x){x.classList.toggle('on',x===c)});
+    renderList();
+  };
+});
+document.querySelectorAll('.tab').forEach(function(t){
+  t.onclick=function(){ if(S.tab==='edit'&&!confirm('当前编辑未保存，确定离开？')) return; S.editing=null; showView(t.dataset.view) };
+});
+$('btnQuickShot').onclick=function(){ openEditor(null,true) };
+$('list').addEventListener('click',function(e){
+  var el=e.target.closest('.rec'); if(!el) return;
+  var r=S.records.find(function(x){return x.id===el.dataset.id});
+  if(r) openEditor(JSON.parse(JSON.stringify(r)),false);
+});
+
+function refreshDatalist(){
+  $('dlLoc').innerHTML=LOCS.map(function(v){return '<option value="'+esc(v)+'">'}).join('');
+  $('dlDev').innerHTML=DEVS.map(function(v){return '<option value="'+esc(v)+'">'}).join('');
+  $('dlParty').innerHTML=PARTIES.map(function(v){return '<option value="'+esc(v)+'">'}).join('');
+}
+
+async function loadAll(){
+  await openDB();
+  S.records=await dbAll();
+  // 兼容旧数据
+  S.records.forEach(function(r){ if(!r.status) r.status='未整改' });
+  refreshDatalist();
+}
+
+(async function boot(){
+  await loadAll();
+  renderList();
+  showView('list');
+  if('serviceWorker' in navigator){
+    try{ navigator.serviceWorker.register('./sw.js') }catch(e){}
+  }
+})();
+</script>
+</body>
+</html>
