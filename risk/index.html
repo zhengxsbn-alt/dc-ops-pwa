@@ -162,7 +162,7 @@ textarea{min-height:96px;resize:vertical;line-height:1.6}
   <div class="hd-in">
     <div class="hd-tt">
       <h1><span class="pulse-dot"></span><span id="hdTitle">运维风险随手拍</span></h1>
-      <p id="hdSub">风险排查问题记录 · 离线可用 · v8</p>
+      <p id="hdSub">风险排查问题记录 · 离线可用 · v9</p>
     </div>
     <button class="hd-btn" id="btnExport">📊 导出</button>
   </div>
@@ -224,7 +224,11 @@ textarea{min-height:96px;resize:vertical;line-height:1.6}
     </div>
     <div class="field">
       <label>建议整改措施</label>
-      <textarea id="fMeasure" style="min-height:76px" placeholder="以冷通道微正压为准，适当下调转速下限"></textarea>
+      <div class="voice-wrap">
+        <textarea id="fMeasure" style="min-height:76px" placeholder="以冷通道微正压为准，适当下调转速下限"></textarea>
+        <button class="voice-btn" id="btnVoice2">🎤 说话</button>
+      </div>
+      <div class="hint" id="voiceHint2">点「说话」口述整改措施，直接转成文字。</div>
     </div>
     <div class="grid2">
       <div class="field">
@@ -323,7 +327,7 @@ textarea{min-height:96px;resize:vertical;line-height:1.6}
 /* ============================================================
    0. 选项字典（含截屏中的全部选项）
    ============================================================ */
-var APP_VER='8';
+var APP_VER='9';
 var APP_NAME='运维风险随手拍';
 var SHEET_NAME='风险排查记录';
 var SOURCES=['专项检查','日常巡查'];
@@ -647,7 +651,7 @@ async function saveRecord(){
   await dbPut(r);
   if(r.loc && LOCS.indexOf(r.loc)<0){ LOCS.push(r.loc); refreshDatalist() }
   S.editing=null; S.photos=[]; S.photosAfter=[];
-  $('hdTitle').textContent=APP_NAME; $('hdSub').textContent='风险排查问题记录 · 离线可用 · v8';
+  $('hdTitle').textContent=APP_NAME; $('hdSub').textContent='风险排查问题记录 · 离线可用 · v9';
   toast('已保存 #'+r.seq);
   showView('list');
 }
@@ -698,18 +702,19 @@ function xfIncQuota(){
   updateVoiceHint();
 }
 function updateVoiceHint(){
-  var el=$('voiceHint'); if(!el) return;
   var left=500-xfQuota().used;
   var eng=voiceEngine();
   var link='<a href="javascript:openVoiceCfg()" style="color:#FFCB6B;text-decoration:none">语音设置</a>';
   var diag=xfLastDiag? ('　上次：'+xfLastDiag+'。') : '';
+  var txt;
   if(eng==='web'){
-    el.innerHTML='系统听写（用手机自带的语音识别）· 需联网。'+link+diag;
+    txt='系统听写（用手机自带的语音识别）· 需联网。'+link+diag;
   }else if(xfCfg()){
-    el.innerHTML='讯飞听写（今日剩余 '+left+' 次）· 停顿约 10 秒自动断句，可连续说。'+link+diag;
+    txt='讯飞听写（今日剩余 '+left+' 次）· 停顿约 10 秒自动断句，可连续说。'+link+diag;
   }else{
-    el.innerHTML='未配置讯飞密钥，将用系统听写。'+link;
+    txt='未配置讯飞密钥，将用系统听写。'+link;
   }
+  ['voiceHint','voiceHint2'].forEach(function(id){ var el=$(id); if(el) el.innerHTML=txt; });
 }
 async function xfBuildUrl(cfg){
   var host='iat-api.xfyun.cn', path='/v2/iat';
@@ -730,22 +735,29 @@ function ab2b64(buf){
 }
 var xfOn=false,xfWs=null,xfCtx=null,xfProc=null,xfStream=null;
 var xfCur='',xfFixed='',xfBefore='',xfAfter='',xfBuf=[],xfAppId='',xfLastDiag='';
-var xfStat={sr:0,sent:0}, xfSegLen=0, xfReady=false, xfTimer=null;   // xfSegLen: 当前句已写入长度
+var xfStat={sr:0,sent:0}, xfSegLen=0, xfReady=false, xfTimer=null;
+var xfTarget='fDesc', xfBtnId='btnVoice', xfHintId='voiceHint';
+function xfMap(id){ return id==='fMeasure'? {btn:'btnVoice2',hint:'voiceHint2'} : {btn:'btnVoice',hint:'voiceHint'} }   // xfSegLen: 当前句已写入长度
 function voiceProgress(){
-  var el=$('voiceHint'); if(!el||!xfOn) return;
+  var el=$(xfHintId); if(!el||!xfOn) return;
   var sec=(xfStat.sent/16000).toFixed(1);
   el.innerHTML='正在识别… 已发送 <b>'+sec+'</b> 秒语音（'+(xfStat.sr?(xfStat.sr/1000)+'k采集':'采集中')+'）';
 }
 function setVoiceBtn(st){
-  var b=$('btnVoice'); if(!b) return;
+  ['btnVoice','btnVoice2'].forEach(function(id){
+    var b=$(id); if(!b) return;
+    b.classList.remove('rec'); b.textContent='🎤 说话';
+  });
+  var b=$(xfBtnId); if(!b) return;
   if(st==='rec'){b.classList.add('rec');b.textContent='⏹ 结束'}
-  else if(st==='wait'){b.classList.remove('rec');b.textContent='… 连接中'}
-  else {b.classList.remove('rec');b.textContent='🎤 说话'}
+  else if(st==='wait'){b.textContent='… 连接中'}
 }
-async function startXfVoice(){
+async function startXfVoice(fieldId){
+  fieldId=fieldId||'fDesc';
   if(voiceEngine()==='web') return false;
   var cfg=xfCfg(); if(!cfg) return false;
-  var ta=$('fDesc'), pos=ta.selectionStart||ta.value.length;
+  xfTarget=fieldId; var m=xfMap(fieldId); xfBtnId=m.btn; xfHintId=m.hint;
+  var ta=$(fieldId), pos=ta.selectionStart||ta.value.length;
   xfBefore=ta.value.substring(0,pos);
   xfAfter=ta.value.substring(ta.selectionEnd||pos);
   xfFixed=''; xfCur=''; xfBuf=[]; xfAppId=cfg.appId; xfStat={sr:0,sent:0}; xfSegLen=0; xfReady=false;
@@ -840,7 +852,7 @@ async function xfConnect(cfg){
         xfFixed += txt;
       }
       xfSegLen = txt.length;
-      $('fDesc').value=xfBefore+xfFixed+xfAfter;
+      $(xfTarget).value=xfBefore+xfFixed+xfAfter;
     }
     // 服务端按静默断句：只要用户还在说话态，就自动续接新会话，不打断录音
     if(r.data&&r.data.status===2){
@@ -877,10 +889,12 @@ function stopXfVoice(silent){
   if(!silent) toast('已转写');
 }
 var recog=null, brOn=false;
-function startBrowserVoice(){
+function startBrowserVoice(fieldId){
+  fieldId=fieldId||'fDesc';
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){ toast('此浏览器不支持语音，请长按输入框用键盘听写'); return }
-  var ta=$('fDesc');
+  xfTarget=fieldId; var m2=xfMap(fieldId); xfBtnId=m2.btn; xfHintId=m2.hint;
+  var ta=$(fieldId);
   var pos=ta.selectionStart||ta.value.length;
   var head=ta.value.substring(0,pos), tail=ta.value.substring(pos);
   try{
@@ -900,13 +914,18 @@ function startBrowserVoice(){
     recog.start();
   }catch(e){ toast('语音启动失败') }
 }
-$('btnVoice').onclick=async function(){
-  if(xfOn){ stopXfVoice(false); return }
-  if(brOn){ recog&&recog.stop(); return }
-  if(voiceEngine()==='web'){ startBrowserVoice(); return }
-  var started=await startXfVoice();
-  if(!started) startBrowserVoice();
-};
+function bindVoiceBtn(btnId, fieldId){
+  var b=$(btnId); if(!b) return;
+  b.onclick=async function(){
+    if(xfOn){ stopXfVoice(false); return }
+    if(brOn){ recog&&recog.stop(); return }
+    if(voiceEngine()==='web'){ startBrowserVoice(fieldId); return }
+    var started=await startXfVoice(fieldId);
+    if(!started) startBrowserVoice(fieldId);
+  };
+}
+bindVoiceBtn('btnVoice','fDesc');
+bindVoiceBtn('btnVoice2','fMeasure');
 function openVoiceCfg(){
   var c=xfCfg()||{};
   $('xfAppId').value=c.appId||''; $('xfKey').value=c.apiKey||''; $('xfSec').value=c.apiSecret||'';
