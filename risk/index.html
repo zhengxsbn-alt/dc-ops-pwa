@@ -162,7 +162,7 @@ textarea{min-height:96px;resize:vertical;line-height:1.6}
   <div class="hd-in">
     <div class="hd-tt">
       <h1><span class="pulse-dot"></span><span id="hdTitle">运维风险随手拍</span></h1>
-      <p id="hdSub">风险排查问题记录 · 离线可用 · v2</p>
+      <p id="hdSub">风险排查问题记录 · 离线可用 · v3</p>
     </div>
     <button class="hd-btn" id="btnExport">📊 导出</button>
   </div>
@@ -646,7 +646,7 @@ async function saveRecord(){
   await dbPut(r);
   if(r.loc && LOCS.indexOf(r.loc)<0){ LOCS.push(r.loc); refreshDatalist() }
   S.editing=null; S.photos=[]; S.photosAfter=[];
-  $('hdTitle').textContent=APP_NAME; $('hdSub').textContent='风险排查问题记录 · 离线可用 · v2';
+  $('hdTitle').textContent=APP_NAME; $('hdSub').textContent='风险排查问题记录 · 离线可用 · v3';
   toast('已保存 #'+r.seq);
   showView('list');
 }
@@ -729,7 +729,7 @@ function ab2b64(buf){
 }
 var xfOn=false,xfWs=null,xfCtx=null,xfProc=null,xfStream=null;
 var xfCur='',xfFixed='',xfBefore='',xfAfter='',xfBuf=[],xfAppId='',xfLastDiag='';
-var xfStat={sr:0,sent:0};
+var xfStat={sr:0,sent:0}, xfSegLen=0;   // xfSegLen: 当前句已写入长度
 function setVoiceBtn(st){
   var b=$('btnVoice'); if(!b) return;
   if(st==='rec'){b.classList.add('rec');b.textContent='⏹ 结束'}
@@ -742,7 +742,7 @@ async function startXfVoice(){
   var ta=$('fDesc'), pos=ta.selectionStart||ta.value.length;
   xfBefore=ta.value.substring(0,pos);
   xfAfter=ta.value.substring(ta.selectionEnd||pos);
-  xfFixed=''; xfCur=''; xfBuf=[]; xfAppId=cfg.appId; xfStat={sr:0,sent:0};
+  xfFixed=''; xfCur=''; xfBuf=[]; xfAppId=cfg.appId; xfStat={sr:0,sent:0}; xfSegLen=0;
   setVoiceBtn('wait');
   try{
     xfStream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,sampleRate:16000,echoCancellation:true,noiseSuppression:true}});
@@ -759,7 +759,7 @@ async function startXfVoice(){
   try{ url=await xfBuildUrl(cfg) }catch(e){ stopXfVoice(true); toast('讯飞鉴权失败'); return true }
   try{ xfWs=new WebSocket(url) }catch(e){ stopXfVoice(true); toast('语音连接失败'); return true }
   xfWs.onopen=function(){
-    xfOn=true; setVoiceBtn('rec');
+    xfOn=true; setVoiceBtn('rec'); xfFlush();
     xfWs.send(JSON.stringify({common:{app_id:xfAppId},business:{language:'zh_cn',domain:'iat',accent:'mandarin',vad_eos:2000,dwa:'wpgs'},data:{status:0,format:'audio/L16;rate=16000',encoding:'raw'}}));
   };
   xfWs.onmessage=function(e){
@@ -769,26 +769,29 @@ async function startXfVoice(){
     if(d&&d.ws){
       var txt='';
       d.ws.forEach(function(w){w.cw.forEach(function(c){txt+=c.w})});
-      if(d.pgs==='rpl' && d.rg && d.rg.length===2){
-        var a=d.rg[0], b=d.rg[1];
-        xfFixed = xfFixed.substring(0,a) + txt + xfFixed.substring(b);
-        xfCur='';
+      if(d.pgs==='rpl'){
+        // 讯飞每段返回的是「当前这句到目前为止的完整文本」，
+        // 不是增量片段；整体替换当前句才不会出现重复、倒序
+        var segStart=xfFixed.length-xfSegLen;
+        if(segStart<0) segStart=0;
+        xfFixed = xfFixed.substring(0,segStart) + txt;
       } else {
-        xfFixed += txt; xfCur='';
+        xfFixed += txt;
       }
+      xfSegLen = txt.length;
+      xfCur='';
       $('fDesc').value=xfBefore+xfFixed+xfCur+xfAfter;
     }
     if(r.data&&r.data.status===2) stopXfVoice(false);
   };
   xfWs.onerror=function(){toast('语音连接中断');stopXfVoice(true)};
   xfProc.onaudioprocess=function(e){
-    if(!xfWs||xfWs.readyState!==1) return;
+    if(!xfWs) return;
     var pcm=e.inputBuffer.getChannelData(0);
     var sr=xfCtx.sampleRate||44100, ratio=sr/16000;
     xfStat.sr=sr;
     if(!(ratio>0)) ratio=1;
     if(ratio>1.001){
-      // 线性插值抽取（前置 7k 低通已滤除混叠）
       var outLen=Math.floor((pcm.length-1)/ratio);
       for(var i=0;i<outLen;i++){
         var pos=i*ratio, i0=Math.floor(pos), fr=pos-i0, i1=Math.min(pcm.length-1,i0+1);
@@ -802,14 +805,21 @@ async function startXfVoice(){
         xfBuf.push(vv<0? vv*0x8000 : vv*0x7FFF);
       }
     }
-    while(xfBuf.length>=640){
-      var chunk=xfBuf.splice(0,640);
-      var int16=new Int16Array(chunk);
-      xfWs.send(JSON.stringify({data:{status:1,format:'audio/L16;rate=16000',encoding:'raw',audio:ab2b64(int16.buffer)}}));
-      xfStat.sent+=640;
-    }
+    if(xfBuf.length>16000*20) xfBuf.splice(0, xfBuf.length-16000*20); // 最多缓冲 20 秒
+    xfFlush();
   };
   return true;
+}
+function xfFlush(){
+  if(!xfWs||xfWs.readyState!==1) return;
+  while(xfBuf.length>=640){
+    var chunk=xfBuf.splice(0,640);
+    var int16=new Int16Array(chunk);
+    try{
+      xfWs.send(JSON.stringify({data:{status:1,format:'audio/L16;rate=16000',encoding:'raw',audio:ab2b64(int16.buffer)}}));
+      xfStat.sent+=640;
+    }catch(e){ return }
+  }
 }
 function stopXfVoice(silent){
   if(xfWs&&xfWs.readyState===1){
