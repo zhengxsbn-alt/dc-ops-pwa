@@ -162,7 +162,7 @@ textarea{min-height:96px;resize:vertical;line-height:1.6}
   <div class="hd-in">
     <div class="hd-tt">
       <h1><span class="pulse-dot"></span><span id="hdTitle">运维风险随手拍</span></h1>
-      <p id="hdSub">风险排查问题记录 · 离线可用 · v10</p>
+      <p id="hdSub">风险排查问题记录 · 离线可用 · v11</p>
     </div>
     <button class="hd-btn" id="btnExport">📊 导出</button>
   </div>
@@ -327,7 +327,7 @@ textarea{min-height:96px;resize:vertical;line-height:1.6}
 /* ============================================================
    0. 选项字典（含截屏中的全部选项）
    ============================================================ */
-var APP_VER='10';
+var APP_VER='11';
 var APP_NAME='运维风险随手拍';
 var SHEET_NAME='风险排查记录';
 var SOURCES=['专项检查','日常巡查'];
@@ -651,7 +651,7 @@ async function saveRecord(){
   await dbPut(r);
   if(r.loc && LOCS.indexOf(r.loc)<0){ LOCS.push(r.loc); refreshDatalist() }
   S.editing=null; S.photos=[]; S.photosAfter=[];
-  $('hdTitle').textContent=APP_NAME; $('hdSub').textContent='风险排查问题记录 · 离线可用 · v10';
+  $('hdTitle').textContent=APP_NAME; $('hdSub').textContent='风险排查问题记录 · 离线可用 · v11';
   toast('已保存 #'+r.seq);
   showView('list');
 }
@@ -737,6 +737,8 @@ var xfOn=false,xfWs=null,xfCtx=null,xfProc=null,xfStream=null;
 var xfCur='',xfFixed='',xfBefore='',xfAfter='',xfBuf=[],xfAppId='',xfLastDiag='';
 var xfStat={sr:0,sent:0}, xfSegLen=0, xfReady=false, xfTimer=null;
 var xfTarget='fDesc', xfBtnId='btnVoice', xfHintId='voiceHint';
+var NOISE_GATE=280;   // 峰值低于此视为静音/噪声，不发
+var xfMaxPeak=0;      // 本段最大峰值，用于自动适应小音量麦克风
 function xfMap(id){ return id==='fMeasure'? {btn:'btnVoice2',hint:'voiceHint2'} : {btn:'btnVoice',hint:'voiceHint'} }   // xfSegLen: 当前句已写入长度
 function voiceProgress(){
   var el=$(xfHintId); if(!el||!xfOn) return;
@@ -760,10 +762,10 @@ async function startXfVoice(fieldId){
   var ta=$(fieldId), pos=ta.selectionStart||ta.value.length;
   xfBefore=ta.value.substring(0,pos);
   xfAfter=ta.value.substring(ta.selectionEnd||pos);
-  xfFixed=''; xfCur=''; xfBuf=[]; xfAppId=cfg.appId; xfStat={sr:0,sent:0}; xfSegLen=0; xfReady=false;
+  xfFixed=''; xfCur=''; xfBuf=[]; xfAppId=cfg.appId; xfStat={sr:0,sent:0}; xfSegLen=0; xfReady=false; xfMaxPeak=0;
   setVoiceBtn('wait');
   try{
-    xfStream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,sampleRate:16000,echoCancellation:true,noiseSuppression:true}});
+    xfStream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
   }catch(e){ setVoiceBtn('idle'); toast('没有麦克风权限'); return true }
   try{ xfCtx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'}) }
   catch(e){ xfCtx=new (window.AudioContext||window.webkitAudioContext)() }
@@ -780,10 +782,13 @@ async function startXfVoice(fieldId){
     var sr=xfCtx.sampleRate||44100, ratio=sr/16000;
     xfStat.sr=sr;
     if(!(ratio>0)) ratio=1;
+    var pk=0;
     if(Math.abs(ratio-1)<0.001){
       for(var i2=0;i2<pcm.length;i2++){
         var vv=Math.max(-1,Math.min(1,pcm[i2]));
-        xfBuf.push(vv<0? vv*0x8000 : vv*0x7FFF);
+        var iv=vv<0? vv*0x8000 : vv*0x7FFF;
+        if(Math.abs(iv)>pk) pk=Math.abs(iv);
+        xfBuf.push(iv);
       }
     }else{
       var outLen=Math.max(1,Math.floor(pcm.length/ratio));
@@ -792,10 +797,16 @@ async function startXfVoice(fieldId){
         var pos=i*ratio, i0=Math.floor(pos), fr=pos-i0, i1=Math.min(last,i0+1);
         var v=pcm[i0]*(1-fr)+pcm[i1]*fr;
         v=Math.max(-1,Math.min(1,v));
-        xfBuf.push(v<0? v*0x8000 : v*0x7FFF);
+        var iv2=v<0? v*0x8000 : v*0x7FFF;
+        if(Math.abs(iv2)>pk) pk=Math.abs(iv2);
+        xfBuf.push(iv2);
       }
     }
     if(xfBuf.length>16000*20) xfBuf.splice(0, xfBuf.length-16000*20);
+    // 安静/纯噪声的音频帧不发：讯飞收到静音会凭空“编”出句子
+    if(pk>xfMaxPeak) xfMaxPeak=pk;
+    var gateEff=Math.min(NOISE_GATE, Math.max(40, xfMaxPeak*0.18));
+    if(pk<gateEff){ xfBuf.length=0; return; }
     xfFlush();
   };
   return true;
