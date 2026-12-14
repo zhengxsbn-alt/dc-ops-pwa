@@ -162,7 +162,7 @@ textarea{min-height:96px;resize:vertical;line-height:1.6}
   <div class="hd-in">
     <div class="hd-tt">
       <h1><span class="pulse-dot"></span><span id="hdTitle">运维风险随手拍</span></h1>
-      <p id="hdSub">风险排查问题记录 · 离线可用 · v3</p>
+      <p id="hdSub">风险排查问题记录 · 离线可用 · v5</p>
     </div>
     <button class="hd-btn" id="btnExport">📊 导出</button>
   </div>
@@ -646,7 +646,7 @@ async function saveRecord(){
   await dbPut(r);
   if(r.loc && LOCS.indexOf(r.loc)<0){ LOCS.push(r.loc); refreshDatalist() }
   S.editing=null; S.photos=[]; S.photosAfter=[];
-  $('hdTitle').textContent=APP_NAME; $('hdSub').textContent='风险排查问题记录 · 离线可用 · v3';
+  $('hdTitle').textContent=APP_NAME; $('hdSub').textContent='风险排查问题记录 · 离线可用 · v5';
   toast('已保存 #'+r.seq);
   showView('list');
 }
@@ -729,7 +729,7 @@ function ab2b64(buf){
 }
 var xfOn=false,xfWs=null,xfCtx=null,xfProc=null,xfStream=null;
 var xfCur='',xfFixed='',xfBefore='',xfAfter='',xfBuf=[],xfAppId='',xfLastDiag='';
-var xfStat={sr:0,sent:0}, xfSegLen=0;   // xfSegLen: 当前句已写入长度
+var xfStat={sr:0,sent:0}, xfSegLen=0, xfReady=false, xfTimer=null;   // xfSegLen: 当前句已写入长度
 function setVoiceBtn(st){
   var b=$('btnVoice'); if(!b) return;
   if(st==='rec'){b.classList.add('rec');b.textContent='⏹ 结束'}
@@ -742,7 +742,7 @@ async function startXfVoice(){
   var ta=$('fDesc'), pos=ta.selectionStart||ta.value.length;
   xfBefore=ta.value.substring(0,pos);
   xfAfter=ta.value.substring(ta.selectionEnd||pos);
-  xfFixed=''; xfCur=''; xfBuf=[]; xfAppId=cfg.appId; xfStat={sr:0,sent:0}; xfSegLen=0;
+  xfFixed=''; xfCur=''; xfBuf=[]; xfAppId=cfg.appId; xfStat={sr:0,sent:0}; xfSegLen=0; xfReady=false;
   setVoiceBtn('wait');
   try{
     xfStream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,sampleRate:16000,echoCancellation:true,noiseSuppression:true}});
@@ -759,12 +759,13 @@ async function startXfVoice(){
   try{ url=await xfBuildUrl(cfg) }catch(e){ stopXfVoice(true); toast('讯飞鉴权失败'); return true }
   try{ xfWs=new WebSocket(url) }catch(e){ stopXfVoice(true); toast('语音连接失败'); return true }
   xfWs.onopen=function(){
-    xfOn=true; setVoiceBtn('rec'); xfFlush();
+    xfOn=true; setVoiceBtn('rec');
     xfWs.send(JSON.stringify({common:{app_id:xfAppId},business:{language:'zh_cn',domain:'iat',accent:'mandarin',vad_eos:2000,dwa:'wpgs'},data:{status:0,format:'audio/L16;rate=16000',encoding:'raw'}}));
   };
   xfWs.onmessage=function(e){
     var r; try{r=JSON.parse(e.data)}catch(err){return}
     if(r.code!==0){ toast('语音识别错误：'+(r.message||r.code)); stopXfVoice(true); return }
+    if(!xfReady){ xfReady=true; xfStartPump(); }
     var d=r.data&&r.data.result;
     if(d&&d.ws){
       var txt='';
@@ -791,27 +792,42 @@ async function startXfVoice(){
     var sr=xfCtx.sampleRate||44100, ratio=sr/16000;
     xfStat.sr=sr;
     if(!(ratio>0)) ratio=1;
-    if(ratio>1.001){
-      var outLen=Math.floor((pcm.length-1)/ratio);
-      for(var i=0;i<outLen;i++){
-        var pos=i*ratio, i0=Math.floor(pos), fr=pos-i0, i1=Math.min(pcm.length-1,i0+1);
-        var v=pcm[i0]*(1-fr)+pcm[i1]*fr;
-        v=Math.max(-1,Math.min(1,v));
-        xfBuf.push(v<0? v*0x8000 : v*0x7FFF);
-      }
-    }else{
+    if(Math.abs(ratio-1)<0.001){
       for(var i2=0;i2<pcm.length;i2++){
         var vv=Math.max(-1,Math.min(1,pcm[i2]));
         xfBuf.push(vv<0? vv*0x8000 : vv*0x7FFF);
       }
+    }else{
+      // 通用重采样：降采样(ratio>1)与升采样(ratio<1)都走插值，保证送出去的一定是 16k
+      var outLen=Math.max(1,Math.floor(pcm.length/ratio));
+      var last=pcm.length-1;
+      for(var i=0;i<outLen;i++){
+        var pos=i*ratio, i0=Math.floor(pos), fr=pos-i0, i1=Math.min(last,i0+1);
+        var v=pcm[i0]*(1-fr)+pcm[i1]*fr;
+        v=Math.max(-1,Math.min(1,v));
+        xfBuf.push(v<0? v*0x8000 : v*0x7FFF);
+      }
     }
     if(xfBuf.length>16000*20) xfBuf.splice(0, xfBuf.length-16000*20); // 最多缓冲 20 秒
-    xfFlush();
   };
   return true;
 }
+function xfStartPump(){
+  if(xfTimer) return;
+  xfTimer=setInterval(function(){
+    if(!xfWs||!xfReady||xfWs.readyState!==1){ return }
+    for(var n=0;n<2 && xfBuf.length>=640;n++){
+      var chunk=xfBuf.splice(0,640);
+      var int16=new Int16Array(chunk);
+      try{
+        xfWs.send(JSON.stringify({data:{status:1,format:'audio/L16;rate=16000',encoding:'raw',audio:ab2b64(int16.buffer)}}));
+        xfStat.sent+=640;
+      }catch(e){ return }
+    }
+  },30);
+}
 function xfFlush(){
-  if(!xfWs||xfWs.readyState!==1) return;
+  if(!xfWs||!xfReady||xfWs.readyState!==1) return;
   while(xfBuf.length>=640){
     var chunk=xfBuf.splice(0,640);
     var int16=new Int16Array(chunk);
@@ -824,7 +840,11 @@ function xfFlush(){
 function stopXfVoice(silent){
   if(xfWs&&xfWs.readyState===1){
     try{ xfWs.send(JSON.stringify({data:{status:2,format:'audio/L16;rate=16000',encoding:'raw',audio:''}})) }catch(e){}
+    // 真正关闭连接，否则讯飞侧句柄不释放，连续使用会报 invalid handle
+    var w0=xfWs; setTimeout(function(){ try{ w0.close() }catch(e){} }, 300);
   }
+  if(xfTimer){ try{clearInterval(xfTimer)}catch(e){} xfTimer=null }
+  xfReady=false;
   if(xfProc){try{xfProc.disconnect()}catch(e){}}
   if(xfCtx){try{xfCtx.close()}catch(e){}}
   if(xfStream){xfStream.getTracks().forEach(function(t){t.stop()})}
