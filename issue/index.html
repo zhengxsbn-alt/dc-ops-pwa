@@ -371,6 +371,7 @@ textarea{min-height:104px;resize:vertical;line-height:1.6}
 <div class="toast" id="toast"></div>
 
 <script>
+var APP_VER='7';
 /* ============================================================
    0. 常量
    ============================================================ */
@@ -1375,6 +1376,20 @@ async function loadAll(){
   showView('list');
   if('serviceWorker' in navigator){
     try{ navigator.serviceWorker.register('./sw.js') }catch(e){}
+    setTimeout(function(){
+      fetch('./index.html?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(h){
+        var mm=/·\s*v([0-9]+)/.exec(h||''); var v=mm?mm[1]:'';
+        if(!v||v===APP_VER) return;
+        try{ toast('发现新版本 '+v+'，正在更新…',1500) }catch(e){}
+        var jobs=[];
+        if(window.caches) jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
+        if(navigator.serviceWorker.getRegistrations) jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}));
+        Promise.all(jobs).catch(function(){}).then(function(){
+          var u=location.href.split('#')[0].split('?')[0];
+          setTimeout(function(){ location.replace(u+'?v='+v) },300);
+        });
+      }).catch(function(){});
+    },1200);
   }
 })();
 </script>

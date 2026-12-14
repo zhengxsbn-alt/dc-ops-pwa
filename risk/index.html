@@ -162,7 +162,7 @@ textarea{min-height:96px;resize:vertical;line-height:1.6}
   <div class="hd-in">
     <div class="hd-tt">
       <h1><span class="pulse-dot"></span><span id="hdTitle">运维风险随手拍</span></h1>
-      <p id="hdSub">风险排查问题记录 · 离线可用 · v6</p>
+      <p id="hdSub">风险排查问题记录 · 离线可用 · v7</p>
     </div>
     <button class="hd-btn" id="btnExport">📊 导出</button>
   </div>
@@ -323,6 +323,7 @@ textarea{min-height:96px;resize:vertical;line-height:1.6}
 /* ============================================================
    0. 选项字典（含截屏中的全部选项）
    ============================================================ */
+var APP_VER='7';
 var APP_NAME='运维风险随手拍';
 var SHEET_NAME='风险排查记录';
 var SOURCES=['专项检查','日常巡查'];
@@ -646,7 +647,7 @@ async function saveRecord(){
   await dbPut(r);
   if(r.loc && LOCS.indexOf(r.loc)<0){ LOCS.push(r.loc); refreshDatalist() }
   S.editing=null; S.photos=[]; S.photosAfter=[];
-  $('hdTitle').textContent=APP_NAME; $('hdSub').textContent='风险排查问题记录 · 离线可用 · v6';
+  $('hdTitle').textContent=APP_NAME; $('hdSub').textContent='风险排查问题记录 · 离线可用 · v7';
   toast('已保存 #'+r.seq);
   showView('list');
 }
@@ -1343,6 +1344,23 @@ async function loadAll(){
   await loadAll();
   renderList(); showView('list');
   if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('./sw.js') }catch(e){} }
+  // 版本自检：拿到线上版本号，不一致就清缓存并强刷，避免旧缓存一直卡着
+  setTimeout(function(){
+    fetch('./index.html?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(h){
+      var m=/([0-9]+)\/?<\/p>/i.exec('')||null;
+      var mm=/·\s*v([0-9]+)/.exec(h||'');
+      var v=mm?mm[1]:'';
+      if(!v || v===APP_VER) return;
+      try{ toast('发现新版本 '+v+'，正在更新…',1500) }catch(e){}
+      var jobs=[];
+      if(window.caches) jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
+      if(navigator.serviceWorker.getRegistrations) jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}));
+      Promise.all(jobs).catch(function(){}).then(function(){
+        var u=location.href.split('#')[0].split('?')[0];
+        setTimeout(function(){ location.replace(u+'?v='+v) },300);
+      });
+    }).catch(function(){});
+  },1200);
 })();
 </script>
 </body>

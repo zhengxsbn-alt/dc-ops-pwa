@@ -1,17 +1,20 @@
-/* 问题随手拍 · Service Worker —— 离线缓存 */
-const CACHE = 'dc-issue-v3';
+/* 运维随手拍 · Service Worker —— 离线缓存（导航优先网络） */
+const CACHE = 'dc-issue-v7';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
-  './apple-touch-icon.png'
+  './apple-touch-icon.png',
+  './ver.txt'
 ];
 
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE)
+      .then(c => Promise.all(ASSETS.map(a => c.add(a).catch(() => null))))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -26,6 +29,12 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
+
+  // 版本文件永不缓存
+  if (req.url.indexOf('ver.txt') >= 0) {
+    e.respondWith(fetch(req, {cache: 'no-store'}).catch(() => caches.match(req)));
+    return;
+  }
 
   // 页面导航：优先网络，失败回落缓存
   if (req.mode === 'navigate') {
