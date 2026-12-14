@@ -214,7 +214,7 @@ textarea{min-height:104px;resize:vertical;line-height:1.6}
   <div class="hd-in">
     <div class="hd-tt">
       <h1><span class="pulse-dot"></span><span id="hdTitle">问题随手拍</span></h1>
-      <p id="hdSub">验证测试问题记录 · 离线可用</p>
+      <p id="hdSub">验证测试问题记录 · 离线可用 · v10</p>
     </div>
     <button class="hd-btn" id="btnExport">📊 导出</button>
   </div>
@@ -371,7 +371,7 @@ textarea{min-height:104px;resize:vertical;line-height:1.6}
 <div class="toast" id="toast"></div>
 
 <script>
-var APP_VER='8';
+var APP_VER='10';
 /* ============================================================
    0. 常量
    ============================================================ */
@@ -650,7 +650,7 @@ async function saveRecord(){
   LOCS.indexOf(r.loc)<0 && r.loc && LOCS.push(r.loc);
   refreshDatalist();
   S.editing=null; S.photos=[];
-  $('hdTitle').textContent='问题随手拍'; $('hdSub').textContent='验证测试问题记录 · 离线可用';
+  $('hdTitle').textContent='问题随手拍'; $('hdSub').textContent='验证测试问题记录 · 离线可用 · v10';
   toast('已保存 #'+r.seq);
   showView('list');
 }
@@ -807,6 +807,12 @@ function xfFlush(){
       xfStat.sent+=640; n++;
     }catch(e){ return }
   }
+  voiceProgress();
+}
+function voiceProgress(){
+  var el=$('voiceHint'); if(!el||!xfOn) return;
+  var sec=(xfStat.sent/16000).toFixed(1);
+  el.innerHTML='正在识别… 已发送 <b>'+sec+'</b> 秒语音（'+(xfStat.sr?(xfStat.sr/1000)+'k采集':'采集中')+'）';
 }
 async function xfConnect(cfg){
   var url=await xfBuildUrl(cfg);
@@ -859,6 +865,7 @@ function stopXfVoice(silent){
   xfWs=null; xfProc=null; xfCtx=null; xfStream=null;
   if(xfOn){ xfIncQuota() }
   xfOn=false; setVoiceBtn('idle');
+  updateVoiceHint();
   if(!silent) toast('已转写');
 }
 
