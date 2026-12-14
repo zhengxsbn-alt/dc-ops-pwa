@@ -2093,15 +2093,51 @@ function startXFVoice(targetEl){
     xfProcessor=xfAudioCtx.createScriptProcessor(4096,1,1);
     src.connect(xfProcessor);
     xfProcessor.connect(xfAudioCtx.destination);
-    xfAuthUrl().then(function(wsUrl){
-      if(!wsUrl){showToast('⚠️ 请先到 ⋯ 菜单 →「🎙️ 语音设置」填入讯飞密钥');startBrowserVoice(targetEl);stopXFVoice();return;}
-      try{xfWs=new WebSocket(wsUrl);}catch(e){showToast('❌ 语音连接失败');stopXFVoice();return;}
-      xfWs.onopen=function(){
-        var frame={common:{app_id:xfAppId},business:{language:'zh_cn',domain:'iat',accent:'mandarin',vad_eos:8000,dwa:'wpgs'},data:{status:0,format:'audio/L16;rate=16000',encoding:'raw'}};
-      xfWs.send(JSON.stringify(frame));
+    xfProcessor.onaudioprocess=function(e){
+      if(xfWs&&xfWs.readyState===1){
+        var pcm=e.inputBuffer.getChannelData(0);
+        var sr=(xfAudioCtx&&xfAudioCtx.sampleRate)||44100;
+        var ratio=sr/16000;
+        if(ratio<=0)ratio=1;
+        var outLen=Math.max(1,Math.floor(pcm.length/ratio));
+        if(Math.abs(ratio-1)<0.001){
+          for(var i0=0;i0<pcm.length;i0++){var v0=Math.max(-1,Math.min(1,pcm[i0]));xfPcmBuf.push(v0<0?v0*0x8000:v0*0x7FFF);}
+        }else{
+          var last=pcm.length-1;
+          for(var i=0;i<outLen;i++){
+            var pos=i*ratio,iA=Math.floor(pos),fr=pos-iA,iB=Math.min(last,iA+1);
+            var v=pcm[iA]*(1-fr)+pcm[iB]*fr;
+            v=Math.max(-1,Math.min(1,v));
+            xfPcmBuf.push(v<0?v*0x8000:v*0x7FFF);
+          }
+        }
+        while(xfPcmBuf.length>=640){
+          var chunk=xfPcmBuf.splice(0,640);
+          var int16=new Int16Array(chunk);
+          var b64=arrayBufferToBase64(int16.buffer);
+          try{xfWs.send(JSON.stringify({data:{status:1,format:'audio/L16;rate=16000',encoding:'raw',audio:b64}}));}catch(e){return;}
+        }
+      }
+    };
+    xfOpenSocket();
+  }).catch(function(e){showToast('❌ 无法访问麦克风');});
+}
+
+/* 建立/重连讯飞会话（断句后自动续接，不打断录音） */
+function xfOpenSocket(){
+  return xfAuthUrl().then(function(wsUrl){
+    if(!wsUrl){showToast('⚠️ 请先到 ⋯ 菜单 →「🎙️ 语音设置」填入讯飞密钥');startBrowserVoice(xfTargetInput);stopXFVoice();return;}
+    if(xfWs){
+      try{xfWs.onmessage=null;xfWs.onclose=null;xfWs.onerror=null;xfWs.close();}catch(e){}
+      xfWs=null;
+    }
+    try{xfWs=new WebSocket(wsUrl);}catch(e){showToast('❌ 语音连接失败');stopXFVoice();return;}
+    xfWs.onopen=function(){
+      var frame={common:{app_id:xfAppId},business:{language:'zh_cn',domain:'iat',accent:'mandarin',vad_eos:10000,dwa:'wpgs'},data:{status:0,format:'audio/L16;rate=16000',encoding:'raw'}};
+      try{xfWs.send(JSON.stringify(frame));}catch(e){}
       var fab=document.getElementById('fabVoice');
       if(fab)fab.classList.add('recording');
-      xfTargetInput.classList.add('voice-target');
+      if(xfTargetInput)xfTargetInput.classList.add('voice-target');
       showToast('🎤 录音中...');
     };
     xfWs.onmessage=function(e){
@@ -2117,60 +2153,50 @@ function startXFVoice(targetEl){
             if(data.pgs==='apd'){
               xfFixedText+=xfCurSent;
               xfCurSent=txt;
-            }else if(data.pgs==='rpl'){
-              xfCurSent=txt;
             }else{
               xfCurSent=txt;
             }
-            xfTargetInput.value=xfBeforeText+xfFixedText+xfCurSent+xfAfterText;
-            if(xfTargetInput.type==='number'){
-              var num=xfFixedText+xfCurSent;
-              var parsed=parseFloat(num.replace(/[^\d.]/g,''));
-              if(!isNaN(parsed))xfTargetInput.value=parsed;
+            if(xfTargetInput){
+              xfTargetInput.value=xfBeforeText+xfFixedText+xfCurSent+xfAfterText;
+              if(xfTargetInput.type==='number'){
+                var num=xfFixedText+xfCurSent;
+                var parsed=parseFloat(num.replace(/[^\d.]/g,''));
+                if(!isNaN(parsed))xfTargetInput.value=parsed;
+              }
+              xfTargetInput.dispatchEvent(new Event('input',{bubbles:true}));
             }
-            xfTargetInput.dispatchEvent(new Event('input',{bubbles:true}));
           }
-          if(data.status===2)stopXFVoice();
+          if(data.status===2){
+            if(xfStream){
+              // 服务端静默断句：把已识别文本落定，悄悄换个会话接着听
+              xfFixedText+=xfCurSent; xfCurSent='';
+              setTimeout(function(){ if(xfStream) xfOpenSocket(); },200);
+            }else{
+              stopXFVoice();
+            }
+          }
         }
       }catch(err){}
     };
     xfWs.onerror=function(){showToast('❌ 语音连接中断');stopXFVoice();};
-    xfWs.onclose=function(){};
-    xfProcessor.onaudioprocess=function(e){
-      if(xfWs&&xfWs.readyState===1){
-        var pcm=e.inputBuffer.getChannelData(0);
-        var sr=(xfAudioCtx&&xfAudioCtx.sampleRate)||44100;
-        var ratio=sr/16000;
-        if(ratio<=0)ratio=1;
-        var outLen=Math.max(1,Math.floor(pcm.length/ratio));
-        for(var i=0;i<outLen;i++){
-          var st=Math.floor(i*ratio),en=Math.min(pcm.length,Math.floor((i+1)*ratio));
-          var cnt=en-st;if(cnt<1){cnt=1;en=st+1;}
-          var sum=0;
-          for(var j=st;j<en;j++)sum+=pcm[j];
-          var v=Math.max(-1,Math.min(1,sum/cnt));
-          xfPcmBuf.push(v<0?v*0x8000:v*0x7FFF);
-        }
-        while(xfPcmBuf.length>=640){
-          var chunk=xfPcmBuf.splice(0,640);
-          var int16=new Int16Array(chunk);
-          var b64=arrayBufferToBase64(int16.buffer);
-          xfWs.send(JSON.stringify({data:{status:1,format:'audio/L16;rate=16000',encoding:'raw',audio:b64}}));
-        }
-      }
+    xfWs.onclose=function(){
+      if(xfStream){ setTimeout(function(){ if(xfStream) xfOpenSocket(); },200); }
     };
-    });
-  }).catch(function(e){showToast('❌ 无法访问麦克风');});
+  });
 }
 
 function stopXFVoice(){
-  if(xfWs&&xfWs.readyState===1){
-    xfWs.send(JSON.stringify({data:{status:2,format:'audio/L16;rate=16000',encoding:'raw',audio:''}}));
+  var w0=xfWs;
+  xfWs=null;
+  if(w0&&w0.readyState===1){
+    try{w0.onmessage=null;w0.onclose=null;w0.onerror=null;}catch(e){}
+    try{w0.send(JSON.stringify({data:{status:2,format:'audio/L16;rate=16000',encoding:'raw',audio:''}}));}catch(e){}
+    setTimeout(function(){try{w0.close();}catch(e){}},300);
   }
   if(xfProcessor)xfProcessor.disconnect();
   if(xfAudioCtx)xfAudioCtx.close();
   if(xfStream)xfStream.getTracks().forEach(function(t){t.stop();});
-  xfWs=null;xfProcessor=null;xfAudioCtx=null;xfStream=null;
+  xfProcessor=null;xfAudioCtx=null;xfStream=null;
   var fab=document.getElementById('fabVoice');
   if(fab)fab.classList.remove('recording');
   if(xfTargetInput)xfTargetInput.classList.remove('voice-target');

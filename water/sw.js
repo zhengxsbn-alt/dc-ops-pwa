@@ -1,4 +1,4 @@
-var CACHE_NAME = 'dc-health-pwa-v29';
+var CACHE_NAME = 'dc-health-pwa-v30';
 var STATIC_ASSETS = [
   './',
   './index.html',
