@@ -162,7 +162,7 @@ textarea{min-height:96px;resize:vertical;line-height:1.6}
   <div class="hd-in">
     <div class="hd-tt">
       <h1><span class="pulse-dot"></span><span id="hdTitle">运维风险随手拍</span></h1>
-      <p id="hdSub">风险排查问题记录 · 离线可用 · v9</p>
+      <p id="hdSub">风险排查问题记录 · 离线可用 · v10</p>
     </div>
     <button class="hd-btn" id="btnExport">📊 导出</button>
   </div>
@@ -327,7 +327,7 @@ textarea{min-height:96px;resize:vertical;line-height:1.6}
 /* ============================================================
    0. 选项字典（含截屏中的全部选项）
    ============================================================ */
-var APP_VER='9';
+var APP_VER='10';
 var APP_NAME='运维风险随手拍';
 var SHEET_NAME='风险排查记录';
 var SOURCES=['专项检查','日常巡查'];
@@ -542,7 +542,7 @@ function multiChips(el,list,curArr,cb){
    5. 编辑
    ============================================================ */
 function openEditor(rec,focusCam){
-  S.editing = rec || {id:uid(),seq:nextSeq(),date:todayStr(),source:'专项检查',level:'一般隐患',doneStatus:'未整改',buildings:[],photos:[],afterPhotos:[]};
+  S.editing = rec || {id:uid(),seq:nextSeq(),date:todayStr(),source:'专项检查',major:'暖通',level:'一般隐患',doneStatus:'未整改',buildings:[],photos:[],afterPhotos:[]};
   S.photos=(S.editing.photos||[]).slice();
   S.photosAfter=(S.editing.afterPhotos||[]).slice();
   $('hdTitle').textContent = rec? ('编辑 #'+rec.seq) : '新增隐患';
@@ -651,7 +651,7 @@ async function saveRecord(){
   await dbPut(r);
   if(r.loc && LOCS.indexOf(r.loc)<0){ LOCS.push(r.loc); refreshDatalist() }
   S.editing=null; S.photos=[]; S.photosAfter=[];
-  $('hdTitle').textContent=APP_NAME; $('hdSub').textContent='风险排查问题记录 · 离线可用 · v9';
+  $('hdTitle').textContent=APP_NAME; $('hdSub').textContent='风险排查问题记录 · 离线可用 · v10';
   toast('已保存 #'+r.seq);
   showView('list');
 }

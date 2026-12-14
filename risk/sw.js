@@ -1,5 +1,5 @@
 /* 运维随手拍 · Service Worker —— 离线缓存（导航优先网络） */
-const CACHE = 'dc-risk-v9';
+const CACHE = 'dc-risk-v10';
 const ASSETS = [
   './',
   './index.html',
