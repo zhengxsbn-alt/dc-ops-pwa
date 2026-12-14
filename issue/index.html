@@ -371,7 +371,7 @@ textarea{min-height:104px;resize:vertical;line-height:1.6}
 <div class="toast" id="toast"></div>
 
 <script>
-var APP_VER='7';
+var APP_VER='8';
 /* ============================================================
    0. 常量
    ============================================================ */
@@ -697,7 +697,7 @@ function updateVoiceHint(){
   var el=$('voiceHint');
   if(!el) return;
   el.innerHTML = cfg ?
-    ('讯飞听写已接入（今日剩余 '+left+' 次）· 云端识别需要网络，说话停顿约 1 秒自动断句。') :
+    ('讯飞听写已接入（今日剩余 '+left+' 次）· 云端识别需要网络，说话停顿约 10 秒自动断句，可连续说。') :
     ('未配置讯飞密钥，将用浏览器语音。');
 }
 async function xfBuildUrl(cfg){
@@ -754,39 +754,7 @@ async function startXfVoice(){
   xfLP.type='lowpass'; xfLP.frequency.value=7000; xfLP.Q.value=0.7;
   xfProc=xfCtx.createScriptProcessor(4096,1,1);
   src.connect(xfLP); xfLP.connect(xfProc); xfProc.connect(xfCtx.destination);
-  var url;
-  try{ url=await xfBuildUrl(cfg) }catch(e){ stopXfVoice(true); toast('讯飞鉴权失败'); return true }
-  try{ xfWs=new WebSocket(url) }catch(e){ stopXfVoice(true); toast('语音连接失败'); return true }
-  xfBuf.length=0;   // 丢弃握手前的音频，避免一次灌注
-  xfWs.onopen=function(){
-    xfOn=true; setVoiceBtn('rec');
-    xfWs.send(JSON.stringify({common:{app_id:xfAppId},business:{language:'zh_cn',domain:'iat',accent:'mandarin',vad_eos:2000,dwa:'wpgs'},data:{status:0,format:'audio/L16;rate=16000',encoding:'raw'}}));
-  };
-  xfWs.onmessage=function(e){
-    var r; try{ r=JSON.parse(e.data) }catch(err){ return }
-    if(r.code!==0){ toast('语音识别错误：'+(r.message||r.code)); stopXfVoice(true); return }
-    if(!xfReady){ xfReady=true; xfStartPump(); }
-    var d=r.data&&r.data.result;
-    if(d&&d.ws){
-      var txt='';
-      d.ws.forEach(function(w){ w.cw.forEach(function(c){ txt+=c.w }) });
-      if(d.pgs==='rpl'){
-        // 讯飞每段返回的是「当前这句到目前为止的完整文本」，
-        // 不是增量片段；整体替换当前句才不会出现重复、倒序
-        var segStart=xfFixed.length-xfSegLen;
-        if(segStart<0) segStart=0;
-        xfFixed = xfFixed.substring(0,segStart) + txt;
-      } else {
-        xfFixed += txt;
-      }
-      xfSegLen = txt.length;
-      xfCur='';
-      var ta=$('fDesc');
-      ta.value=xfBefore+xfFixed+xfCur+xfAfter;
-    }
-    if(r.data&&r.data.status===2) stopXfVoice(false);
-  };
-  xfWs.onerror=function(){ toast('语音连接中断'); stopXfVoice(true) };
+  try{ await xfConnect(cfg) }catch(e){ stopXfVoice(true); toast('语音连接失败'); return true }
   xfProc.onaudioprocess=function(e){
     if(!xfWs) return;
     var pcm=e.inputBuffer.getChannelData(0);
@@ -840,6 +808,43 @@ function xfFlush(){
     }catch(e){ return }
   }
 }
+async function xfConnect(cfg){
+  var url=await xfBuildUrl(cfg);
+  if(xfWs){ try{ xfWs.onmessage=null; xfWs.onclose=null; xfWs.onerror=null; xfWs.close() }catch(e){} }
+  xfReady=false; xfSegLen=0; xfBuf.length=0; xfAppId=cfg.appId;
+  var ws=new WebSocket(url); xfWs=ws;
+  ws.onopen=function(){
+    xfOn=true; setVoiceBtn('rec');
+    ws.send(JSON.stringify({common:{app_id:xfAppId},business:{language:'zh_cn',domain:'iat',accent:'mandarin',vad_eos:10000,dwa:'wpgs'},data:{status:0,format:'audio/L16;rate=16000',encoding:'raw'}}));
+  };
+  ws.onmessage=function(e){
+    var r; try{ r=JSON.parse(e.data) }catch(err){ return }
+    if(r.code!==0){ toast('语音识别错误：'+(r.message||r.code)); stopXfVoice(true); return }
+    if(!xfReady) xfReady=true;
+    var d=r.data&&r.data.result;
+    if(d&&d.ws){
+      var txt='';
+      d.ws.forEach(function(w){ w.cw.forEach(function(c){ txt+=c.w }) });
+      if(d.pgs==='rpl'){
+        var segStart=xfFixed.length-xfSegLen;
+        if(segStart<0) segStart=0;
+        xfFixed = xfFixed.substring(0,segStart) + txt;
+      } else {
+        xfFixed += txt;
+      }
+      xfSegLen = txt.length;
+      $('fDesc').value=xfBefore+xfFixed+xfAfter;
+    }
+    // 服务端按静默断句：用户还在说话态就自动续接新会话，不打断录音
+    if(r.data&&r.data.status===2){
+      if(xfOn){ setTimeout(function(){ if(xfOn) xfConnect(cfg).catch(function(){}) },200) }
+      else{ stopXfVoice(false) }
+    }
+  };
+  ws.onerror=function(){ toast('语音连接中断'); stopXfVoice(true) };
+  ws.onclose=function(){ if(xfOn){ setTimeout(function(){ if(xfOn) xfConnect(cfg).catch(function(){}) },200) } };
+}
+
 function stopXfVoice(silent){
   if(xfTimer){ try{clearInterval(xfTimer)}catch(e){} xfTimer=null }
   xfReady=false;
