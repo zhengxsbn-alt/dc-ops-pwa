@@ -1,5 +1,5 @@
 /* 问题随手拍 · Service Worker —— 离线缓存 */
-const CACHE = 'dc-issue-v3';
+const CACHE = 'dc-issue-v4';
 const ASSETS = [
   './',
   './index.html',
