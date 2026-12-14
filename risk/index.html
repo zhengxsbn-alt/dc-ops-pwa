@@ -162,7 +162,7 @@ textarea{min-height:96px;resize:vertical;line-height:1.6}
   <div class="hd-in">
     <div class="hd-tt">
       <h1><span class="pulse-dot"></span><span id="hdTitle">运维风险随手拍</span></h1>
-      <p id="hdSub">风险排查问题记录 · 离线可用</p>
+      <p id="hdSub">风险排查问题记录 · 离线可用 · v2</p>
     </div>
     <button class="hd-btn" id="btnExport">📊 导出</button>
   </div>
@@ -296,8 +296,13 @@ textarea{min-height:96px;resize:vertical;line-height:1.6}
 
 <div class="mask" id="voiceMask">
   <div class="modal">
-    <h3>讯飞语音密钥</h3>
-    <p class="hint" style="margin-bottom:10px">已内置一套密钥，不填也能直接用；额度用完后可到 xfyun.cn 申请「语音听写（流式版）」替换。仅保存在本机。</p>
+    <h3>语音设置</h3>
+    <p class="hint" style="margin-bottom:10px">识别引擎二选一：讯飞听写更省流量，系统听写用的是手机自带识别。如果某一种识别不准，换另一种试试。</p>
+    <div style="display:flex;gap:9px;margin-bottom:12px">
+      <button class="btn" onclick="setVoiceEngine('xf')">讯飞听写</button>
+      <button class="btn" onclick="setVoiceEngine('web')">系统听写</button>
+    </div>
+    <p class="hint" style="margin-bottom:10px">讯飞密钥：已内置一套，不填也能用；额度用完可到 xfyun.cn 申请「语音听写（流式版）」替换。仅保存在本机。</p>
     <input class="inp" id="xfAppId" placeholder="AppID" autocomplete="off" style="margin-bottom:8px">
     <input class="inp" id="xfKey" placeholder="APIKey" autocomplete="off" style="margin-bottom:8px">
     <input class="inp" id="xfSec" placeholder="APISecret" autocomplete="off" style="margin-bottom:12px">
@@ -641,7 +646,7 @@ async function saveRecord(){
   await dbPut(r);
   if(r.loc && LOCS.indexOf(r.loc)<0){ LOCS.push(r.loc); refreshDatalist() }
   S.editing=null; S.photos=[]; S.photosAfter=[];
-  $('hdTitle').textContent=APP_NAME; $('hdSub').textContent='风险排查问题记录 · 离线可用';
+  $('hdTitle').textContent=APP_NAME; $('hdSub').textContent='风险排查问题记录 · 离线可用 · v2';
   toast('已保存 #'+r.seq);
   showView('list');
 }
@@ -666,6 +671,14 @@ var XF_DEFAULT_CFG=(function(){
     apiSecret:atob('WmpVM01tRXhaR05oWWpka1ptUXdNRGN5TWpVME1EYzM=')
   }}catch(e){return null}
 })();
+function voiceEngine(){
+  try{ return localStorage.getItem('voice_engine')||'xf' }catch(e){ return 'xf' }
+}
+function setVoiceEngine(v){
+  try{ localStorage.setItem('voice_engine',v) }catch(e){}
+  closeVoiceCfg(); updateVoiceHint();
+  toast(v==='web'?'已切换为系统听写':'已切换为讯飞听写');
+}
 function xfCfg(){
   var c=null;
   try{c=JSON.parse(localStorage.getItem('xf_cfg')||'null')}catch(e){}
@@ -686,9 +699,16 @@ function xfIncQuota(){
 function updateVoiceHint(){
   var el=$('voiceHint'); if(!el) return;
   var left=500-xfQuota().used;
-  el.innerHTML = xfCfg() ?
-    ('讯飞听写已接入（今日剩余 '+left+' 次）· 云端识别需联网，停顿约 1 秒自动断句。 <a href="javascript:openVoiceCfg()" style="color:#FFCB6B;text-decoration:none">语音密钥</a>') :
-    ('未配置讯飞密钥，将用浏览器语音。');
+  var eng=voiceEngine();
+  var link='<a href="javascript:openVoiceCfg()" style="color:#FFCB6B;text-decoration:none">语音设置</a>';
+  var diag=xfLastDiag? ('　上次：'+xfLastDiag+'。') : '';
+  if(eng==='web'){
+    el.innerHTML='系统听写（用手机自带的语音识别）· 需联网。'+link+diag;
+  }else if(xfCfg()){
+    el.innerHTML='讯飞听写（今日剩余 '+left+' 次）· 停顿约 2 秒自动断句。'+link+diag;
+  }else{
+    el.innerHTML='未配置讯飞密钥，将用系统听写。'+link;
+  }
 }
 async function xfBuildUrl(cfg){
   var host='iat-api.xfyun.cn', path='/v2/iat';
@@ -708,7 +728,8 @@ function ab2b64(buf){
   return btoa(bin);
 }
 var xfOn=false,xfWs=null,xfCtx=null,xfProc=null,xfStream=null;
-var xfCur='',xfFixed='',xfBefore='',xfAfter='',xfBuf=[],xfAppId='';
+var xfCur='',xfFixed='',xfBefore='',xfAfter='',xfBuf=[],xfAppId='',xfLastDiag='';
+var xfStat={sr:0,sent:0};
 function setVoiceBtn(st){
   var b=$('btnVoice'); if(!b) return;
   if(st==='rec'){b.classList.add('rec');b.textContent='⏹ 结束'}
@@ -716,27 +737,23 @@ function setVoiceBtn(st){
   else {b.classList.remove('rec');b.textContent='🎤 说话'}
 }
 async function startXfVoice(){
+  if(voiceEngine()==='web') return false;
   var cfg=xfCfg(); if(!cfg) return false;
   var ta=$('fDesc'), pos=ta.selectionStart||ta.value.length;
   xfBefore=ta.value.substring(0,pos);
   xfAfter=ta.value.substring(ta.selectionEnd||pos);
-  xfFixed=''; xfCur=''; xfBuf=[]; xfAppId=cfg.appId;
+  xfFixed=''; xfCur=''; xfBuf=[]; xfAppId=cfg.appId; xfStat={sr:0,sent:0};
   setVoiceBtn('wait');
   try{
     xfStream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,sampleRate:16000,echoCancellation:true,noiseSuppression:true}});
   }catch(e){ setVoiceBtn('idle'); toast('没有麦克风权限'); return true }
-  try{
-    xfCtx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:16000,latencyHint:'interactive'});
-  }catch(e){ xfCtx=null }
-  if(!xfCtx||Math.abs((xfCtx.sampleRate||0)-16000)>1){
-    try{ if(xfCtx) xfCtx.close() }catch(e){}
-    xfCtx=new (window.AudioContext||window.webkitAudioContext)();
-  }
+  try{ xfCtx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'}) }
+  catch(e){ xfCtx=new (window.AudioContext||window.webkitAudioContext)() }
   if(xfCtx.state==='suspended') await xfCtx.resume();
   var src=xfCtx.createMediaStreamSource(xfStream);
   var xfLP=xfCtx.createBiquadFilter();
   xfLP.type='lowpass'; xfLP.frequency.value=7000; xfLP.Q.value=0.7;
-  xfProc=xfCtx.createScriptProcessor(4096,1,1);
+  xfProc=xfCtx.createScriptProcessor(2048,1,1);
   src.connect(xfLP); xfLP.connect(xfProc); xfProc.connect(xfCtx.destination);
   var url;
   try{ url=await xfBuildUrl(cfg) }catch(e){ stopXfVoice(true); toast('讯飞鉴权失败'); return true }
@@ -768,6 +785,7 @@ async function startXfVoice(){
     if(!xfWs||xfWs.readyState!==1) return;
     var pcm=e.inputBuffer.getChannelData(0);
     var sr=xfCtx.sampleRate||44100, ratio=sr/16000;
+    xfStat.sr=sr;
     if(!(ratio>0)) ratio=1;
     if(ratio>1.001){
       // 线性插值抽取（前置 7k 低通已滤除混叠）
@@ -788,6 +806,7 @@ async function startXfVoice(){
       var chunk=xfBuf.splice(0,640);
       var int16=new Int16Array(chunk);
       xfWs.send(JSON.stringify({data:{status:1,format:'audio/L16;rate=16000',encoding:'raw',audio:ab2b64(int16.buffer)}}));
+      xfStat.sent+=640;
     }
   };
   return true;
@@ -802,6 +821,11 @@ function stopXfVoice(silent){
   xfWs=null;xfProc=null;xfCtx=null;xfStream=null;
   if(xfOn) xfIncQuota();
   xfOn=false; setVoiceBtn('idle');
+  if(xfStat.sent){
+    var sec=(xfStat.sent/16000).toFixed(1);
+    xfLastDiag=(xfStat.sr? (xfStat.sr/1000)+'k采集 ':'')+sec+'s / 识别 '+(xfFixed||'').length+' 字';
+    updateVoiceHint();
+  }
   if(!silent) toast('已转写');
 }
 var recog=null, brOn=false;
@@ -831,6 +855,7 @@ function startBrowserVoice(){
 $('btnVoice').onclick=async function(){
   if(xfOn){ stopXfVoice(false); return }
   if(brOn){ recog&&recog.stop(); return }
+  if(voiceEngine()==='web'){ startBrowserVoice(); return }
   var started=await startXfVoice();
   if(!started) startBrowserVoice();
 };
