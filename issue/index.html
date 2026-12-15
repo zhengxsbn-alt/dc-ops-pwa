@@ -214,7 +214,7 @@ textarea{min-height:104px;resize:vertical;line-height:1.6}
   <div class="hd-in">
     <div class="hd-tt">
       <h1><span class="pulse-dot"></span><span id="hdTitle">问题随手拍</span></h1>
-      <p id="hdSub">验证测试问题记录 · 离线可用 · v10</p>
+      <p id="hdSub">验证测试问题记录 · 离线可用 · v11</p>
     </div>
     <button class="hd-btn" id="btnExport">📊 导出</button>
   </div>
@@ -371,14 +371,14 @@ textarea{min-height:104px;resize:vertical;line-height:1.6}
 <div class="toast" id="toast"></div>
 
 <script>
-var APP_VER='10';
+var APP_VER='11';
 /* ============================================================
    0. 常量
    ============================================================ */
 var PROJECT = '中金天津武清4#数据中心（东区）';
 var TEST_ORG = '北京中科仙络智算科技股份有限公司';
 var ISSUE_CATS = ['施工-质量','施工-未完成','施工-成品保护','设备-设置','设备-质量','设备-选型','设计-遗漏','设计-选型'];
-var SYS_LIST = ['电气系统','暖通系统','消防系统','BA系统','动环（一体化）监控系统','安防系统'];
+var SYS_LIST = ['电气系统','暖通系统','消防系统','BA系统','动环（一体化）监控系统','安防系统','其他'];
 var RISKS = ['严重','一般','轻微','建议项'];
 var PARTIES = ['城建二电气','城建二暖通','城建二土建','柴发','恒立明源','西门子中压柜','金盘变压器','明阳低压柜','维谛UPS','华为UPS','施耐德母线','双登电池','圣阳电池','中恒','英维克精密空调','申菱精密空调','麦融高科','BA','约克冷机','赛莱默水泵','传特板换','BAC冷塔','中电电力','维谛动环','安讯','光波机柜','府元消防','华开','英沣特','博雷','其他'];
 var LOCS = ['屋面','一层冷站','一层制冷机房','一层空调区','二层空调区','三层空调间','四层空调区','201机房','202机房','301机房','303机房','304机房','307配电室','403机房','406配电室','407配电室','109配电室','110配电室','204电池室','208电池间','电池间','配电室','空调间','走廊','公共区'];
@@ -650,7 +650,7 @@ async function saveRecord(){
   LOCS.indexOf(r.loc)<0 && r.loc && LOCS.push(r.loc);
   refreshDatalist();
   S.editing=null; S.photos=[];
-  $('hdTitle').textContent='问题随手拍'; $('hdSub').textContent='验证测试问题记录 · 离线可用 · v10';
+  $('hdTitle').textContent='问题随手拍'; $('hdSub').textContent='验证测试问题记录 · 离线可用 · v11';
   toast('已保存 #'+r.seq);
   showView('list');
 }
