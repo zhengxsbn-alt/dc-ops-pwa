@@ -1,0 +1,1 @@
+import{Dr as e}from"./api-DunE2rML.js";var t=0;function n(){let{name:n=`unknown`}=e()?.type||{};return`${n}-${++t}`}export{n as t};

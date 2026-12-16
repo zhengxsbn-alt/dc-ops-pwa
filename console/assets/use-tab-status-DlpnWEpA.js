@@ -1,0 +1,1 @@
+import{Ar as e,Vr as t,vr as n}from"./api-DunE2rML.js";var r=Symbol(),i=Symbol(),a=()=>e(i,null),o=e=>{let o=a();t(r,e),t(i,n(()=>(o==null||o.value)&&e.value))};export{o as n,a as t};
