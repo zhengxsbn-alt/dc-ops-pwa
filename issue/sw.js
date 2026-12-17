@@ -1,5 +1,5 @@
 /* 运维随手拍 · Service Worker —— 离线缓存（导航优先网络） */
-const CACHE = 'dc-issue-v11';
+const CACHE = 'dc-issue-v12';
 const ASSETS = [
   './',
   './index.html',

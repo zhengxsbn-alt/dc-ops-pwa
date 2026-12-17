@@ -214,7 +214,7 @@ textarea{min-height:104px;resize:vertical;line-height:1.6}
   <div class="hd-in">
     <div class="hd-tt">
       <h1><span class="pulse-dot"></span><span id="hdTitle">问题随手拍</span></h1>
-      <p id="hdSub">验证测试问题记录 · 离线可用 · v11</p>
+      <p id="hdSub">验证测试问题记录 · 离线可用 · v12</p>
     </div>
     <button class="hd-btn" id="btnExport">📊 导出</button>
   </div>
@@ -371,7 +371,7 @@ textarea{min-height:104px;resize:vertical;line-height:1.6}
 <div class="toast" id="toast"></div>
 
 <script>
-var APP_VER='11';
+var APP_VER='12';
 /* ============================================================
    0. 常量
    ============================================================ */
@@ -588,7 +588,7 @@ function renderShots(){
 
 /* 图片压缩 */
 function compress(file,maxSide){
-  maxSide=maxSide||1400;
+  maxSide=maxSide||1600;
   return new Promise(function(res){
     var fr=new FileReader();
     fr.onload=function(){
@@ -600,9 +600,9 @@ function compress(file,maxSide){
         var ctx=cv.getContext('2d');
         ctx.fillStyle='#fff'; ctx.fillRect(0,0,w,h);
         ctx.drawImage(img,0,0,w,h);
-        var q=0.78, url=cv.toDataURL('image/jpeg',q);
+        var q=0.86, url=cv.toDataURL('image/jpeg',q);
         // 太大的再压一轮
-        while(url.length>420000 && q>0.4){ q-=0.12; url=cv.toDataURL('image/jpeg',q) }
+        while(url.length>820000 && q>0.55){ q-=0.08; url=cv.toDataURL('image/jpeg',q) }
         res(url);
       };
       img.onerror=function(){res(null)};
@@ -650,7 +650,7 @@ async function saveRecord(){
   LOCS.indexOf(r.loc)<0 && r.loc && LOCS.push(r.loc);
   refreshDatalist();
   S.editing=null; S.photos=[];
-  $('hdTitle').textContent='问题随手拍'; $('hdSub').textContent='验证测试问题记录 · 离线可用 · v11';
+  $('hdTitle').textContent='问题随手拍'; $('hdSub').textContent='验证测试问题记录 · 离线可用 · v12';
   toast('已保存 #'+r.seq);
   showView('list');
 }
@@ -1044,7 +1044,7 @@ var XLSX_COLS=[
   {h:'设备名称',w:14,k:'dev',t:'l'},
   {h:'设备编号',w:22,k:'devNo',t:'l'},
   {h:'问题描述',w:42,k:'desc',t:'l'},
-  {h:'问题照片',w:22,k:'photos',t:'l'},
+  {h:'问题照片',w:62,k:'photos',t:'l'},
   {h:'责任方',w:15,k:'party',t:'l'},
   {h:'风险等级',w:10,k:'risk',t:'c'},
   {h:'完成情况',w:10,k:'status',t:'c'},
@@ -1085,7 +1085,7 @@ function buildProblemWorkbook(recs,opt){
   recs.forEach(function(r,idx){
     var rn=idx+4;
     var ph=(r.photos&&r.photos.length)? r.photos.slice(0,2):[];
-    rowHeights[rn]= ph.length? 72:26;
+    rowHeights[rn]= ph.length? 132:26;
     var line='<row r="'+rn+'" ht="'+rowHeights[rn]+'" customHeight="1">';
     XLSX_COLS.forEach(function(c,i){
       var ref=colName(i)+rn, v=r[c.k];
@@ -1110,10 +1110,10 @@ function buildProblemWorkbook(recs,opt){
       var name='image'+imgId+'.'+(ext==='png'?'png':'jpeg');
       media.push({name:name,data:dataUrl});
       // 尺寸：宽高比按 4:3 兜底，统一 68x60 px 内适配
-      var boxW=68, boxH=60;
+      var boxW=210, boxH=157;
       var cx=boxW*9525, cy=boxH*9525;
       var anchorRow=rn-1, anchorCol=8;
-      var offX=(pi*(boxW+6)+4)*9525, offY=4*9525;
+      var offX=(pi*(boxW+10)+6)*9525, offY=6*9525;
       drawings.push(
         '<xdr:oneCellAnchor>'+
         '<xdr:from><xdr:col>'+anchorCol+'</xdr:col><xdr:colOff>'+offX+'</xdr:colOff><xdr:row>'+anchorRow+'</xdr:row><xdr:rowOff>'+offY+'</xdr:rowOff></xdr:from>'+

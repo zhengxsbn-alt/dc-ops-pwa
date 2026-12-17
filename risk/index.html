@@ -162,7 +162,7 @@ textarea{min-height:96px;resize:vertical;line-height:1.6}
   <div class="hd-in">
     <div class="hd-tt">
       <h1><span class="pulse-dot"></span><span id="hdTitle">运维风险随手拍</span></h1>
-      <p id="hdSub">风险排查问题记录 · 离线可用 · v11</p>
+      <p id="hdSub">风险排查问题记录 · 离线可用 · v12</p>
     </div>
     <button class="hd-btn" id="btnExport">📊 导出</button>
   </div>
@@ -327,7 +327,7 @@ textarea{min-height:96px;resize:vertical;line-height:1.6}
 /* ============================================================
    0. 选项字典（含截屏中的全部选项）
    ============================================================ */
-var APP_VER='11';
+var APP_VER='12';
 var APP_NAME='运维风险随手拍';
 var SHEET_NAME='风险排查记录';
 var SOURCES=['专项检查','日常巡查'];
@@ -590,7 +590,7 @@ function renderShotsAfter(){
 }
 
 function compress(file,maxSide){
-  maxSide=maxSide||1400;
+  maxSide=maxSide||1600;
   return new Promise(function(res){
     var fr=new FileReader();
     fr.onload=function(){
@@ -602,7 +602,7 @@ function compress(file,maxSide){
         var ctx=cv.getContext('2d');
         ctx.fillStyle='#fff'; ctx.fillRect(0,0,w,h);
         ctx.drawImage(img,0,0,w,h);
-        var q=0.78,url=cv.toDataURL('image/jpeg',q);
+        var q=0.86,url=cv.toDataURL('image/jpeg',q);
         while(url.length>420000&&q>0.4){q-=0.12;url=cv.toDataURL('image/jpeg',q)}
         res(url);
       };
@@ -651,7 +651,7 @@ async function saveRecord(){
   await dbPut(r);
   if(r.loc && LOCS.indexOf(r.loc)<0){ LOCS.push(r.loc); refreshDatalist() }
   S.editing=null; S.photos=[]; S.photosAfter=[];
-  $('hdTitle').textContent=APP_NAME; $('hdSub').textContent='风险排查问题记录 · 离线可用 · v11';
+  $('hdTitle').textContent=APP_NAME; $('hdSub').textContent='风险排查问题记录 · 离线可用 · v12';
   toast('已保存 #'+r.seq);
   showView('list');
 }
@@ -1072,14 +1072,14 @@ var XLSX_COLS=[
   {h:'发现问题园区',w:14,k:'park',t:'c'},
   {h:'专业',w:8,k:'major',t:'c'},
   {h:'问题所属楼栋',w:14,k:'buildings',t:'l',join:'、'},
-  {h:'问题照片',w:12,k:'photos',t:'l',img:true},
+  {h:'问题照片',w:62,k:'photos',t:'l',img:true},
   {h:'具体位置',w:18,k:'loc',t:'l'},
   {h:'隐患描述',w:38,k:'desc',t:'l'},
   {h:'隐患等级',w:11,k:'level',t:'c'},
   {h:'建议整改措施',w:30,k:'measure',t:'l'},
   {h:'整改责任人',w:12,k:'owner',t:'c'},
   {h:'整改完成日期',w:13,k:'doneDate',t:'c'},
-  {h:'整改完成照片',w:13,k:'afterPhotos',t:'l',img:true},
+  {h:'整改完成照片',w:62,k:'afterPhotos',t:'l',img:true},
   {h:'整改完成情况',w:12,k:'doneStatus',t:'c'},
   {h:'备注',w:16,k:'note',t:'l'}
 ];
@@ -1102,7 +1102,7 @@ function buildSheet(recs){
     XLSX_COLS.forEach(function(c){
       if(c.img && r[c.k] && r[c.k].length>maxImg) maxImg=Math.min(r[c.k].length,2);
     });
-    var ht = maxImg? 74 : 30;
+    var ht = maxImg? 132 : 30;
     var line='<row r="'+rowNo+'" ht="'+ht+'" customHeight="1">';
     XLSX_COLS.forEach(function(c,i){
       var ref=colName(i)+rowNo;
@@ -1124,9 +1124,9 @@ function buildSheet(recs){
         var ext=(m[1]||'jpeg').toLowerCase(); if(ext==='jpg') ext='jpeg';
         var name='image'+imgId+'.'+(ext==='png'?'png':'jpeg');
         media.push({name:name,data:dataUrl});
-        var boxW=66, boxH=58;
+        var boxW=210, boxH=157;
         var cx=boxW*9525, cy=boxH*9525;
-        var offX=(pi*(boxW+5)+4)*9525, offY=5*9525;
+        var offX=(pi*(boxW+10)+6)*9525, offY=6*9525;
         drawings.push(
           '<xdr:oneCellAnchor>'+
           '<xdr:from><xdr:col>'+ci+'</xdr:col><xdr:colOff>'+offX+'</xdr:colOff><xdr:row>'+(rowNo-1)+'</xdr:row><xdr:rowOff>'+offY+'</xdr:rowOff></xdr:from>'+
